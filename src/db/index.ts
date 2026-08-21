@@ -282,6 +282,21 @@ export const migrateDb = async () => {
         });
       }
     }
+
+    // Ensure super admin user exists
+    const checkAdmin = await sqliteClient.execute({
+      sql: "SELECT id FROM users WHERE email = ? LIMIT 1",
+      args: ["whiztechbd@gmail.com"]
+    });
+    if (!checkAdmin.rows || checkAdmin.rows.length === 0) {
+      // bcrypt hash for 'admin123'
+      const defaultHash = "$2a$10$8Y6J4tV1g8jG3O.tE7bJXeW3a8M1xR1d9BvB2eF3.x/y5z0qM2uG6"; 
+      await sqliteClient.execute({
+        sql: `INSERT OR IGNORE INTO users (name, email, password, role) VALUES (?, ?, ?, ?)`,
+        args: ["Super Admin", "whiztechbd@gmail.com", defaultHash, "super_admin"]
+      });
+      console.log("[DB] Super admin account initialized (whiztechbd@gmail.com).");
+    }
   } catch (initErr: any) {
     console.error("[DB] Table auto-migration error:", initErr?.message);
   }
