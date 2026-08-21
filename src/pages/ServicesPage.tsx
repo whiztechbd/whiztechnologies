@@ -9,10 +9,17 @@ export default function ServicesPage() {
 
   useEffect(() => {
     fetch('/api/services')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(res => res.json())
       .then(data => {
-        // Filter to only published services for the public facing UI
-        setServices(data.filter((s: any) => s.status === 'published'));
+        if (Array.isArray(data)) {
+          setServices(data.filter((s: any) => s.status === 'published'));
+        } else {
+          setServices([]);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load services:", err);
+        setServices([]);
       })
       .finally(() => setIsLoading(false));
   }, []);

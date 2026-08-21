@@ -10,9 +10,17 @@ export default function IptvPage() {
 
   useEffect(() => {
     fetch('/api/iptv/packages')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(res => res.json())
       .then(data => {
-        setPackages(data.filter((p: any) => p.status === 'active'));
+        if (Array.isArray(data)) {
+          setPackages(data.filter((p: any) => p.status === 'active'));
+        } else {
+          setPackages([]);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load IPTV packages:", err);
+        setPackages([]);
       })
       .finally(() => setIsLoading(false));
   }, []);

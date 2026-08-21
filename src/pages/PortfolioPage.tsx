@@ -8,12 +8,17 @@ export default function PortfolioPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/portfolio').then(res => res.text().then(t => t ? JSON.parse(t) : {})),
-      fetch('/api/clients').then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      fetch('/api/portfolio').then(res => res.json()).catch(() => []),
+      fetch('/api/clients').then(res => res.json()).catch(() => [])
     ])
     .then(([portfolioData, clientsData]) => {
-      setPortfolio(portfolioData);
-      setClients(clientsData);
+      setPortfolio(Array.isArray(portfolioData) ? portfolioData : []);
+      setClients(Array.isArray(clientsData) ? clientsData : []);
+    })
+    .catch((err) => {
+      console.error("Failed to load portfolio/clients:", err);
+      setPortfolio([]);
+      setClients([]);
     })
     .finally(() => setIsLoading(false));
   }, []);

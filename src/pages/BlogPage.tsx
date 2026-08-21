@@ -9,10 +9,17 @@ export default function BlogPage() {
 
   useEffect(() => {
     fetch('/api/blog/posts')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(res => res.json())
       .then(data => {
-        // Only show published posts publicly
-        setPosts(data.filter((p: any) => p.status === 'published'));
+        if (Array.isArray(data)) {
+          setPosts(data.filter((p: any) => p.status === 'published'));
+        } else {
+          setPosts([]);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load blog posts:", err);
+        setPosts([]);
       })
       .finally(() => setIsLoading(false));
   }, []);
