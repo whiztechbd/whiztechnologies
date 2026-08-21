@@ -253,6 +253,43 @@ export const migrateDb = async () => {
       );
     `);
 
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS custom_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER REFERENCES users(id),
+        customer_name TEXT NOT NULL,
+        customer_email TEXT NOT NULL,
+        customer_phone TEXT,
+        project_type TEXT NOT NULL,
+        budget_range TEXT,
+        requirements TEXT,
+        status TEXT DEFAULT 'new',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS media (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        file_name TEXT NOT NULL,
+        file_url TEXT NOT NULL,
+        mime_type TEXT,
+        size_bytes INTEGER,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        link TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // Ensure default settings exist
     const checkSettings = await sqliteClient.execute("SELECT COUNT(*) as count FROM settings");
     const count = Number(checkSettings.rows?.[0]?.[0] ?? (checkSettings.rows?.[0] as any)?.count ?? 0);
@@ -260,20 +297,47 @@ export const migrateDb = async () => {
       console.log("[DB] Inserting default settings...");
       const defaultSettings = [
         ['siteName', 'Whiz Technologies SaaS Builder'],
+        ['siteTitle', 'Whiz Technologies - Leading IT Solutions & SaaS Platform'],
         ['contactEmail', 'whiztechbd@gmail.com'],
         ['contactPhone', '+880 1878 044243'],
         ['contactAddress', 'Gulshan 2, Dhaka, Bangladesh'],
         ['currency', 'BDT'],
         ['currencySymbol', '৳'],
         ['topBarEnabled', 'true'],
-        ['topBarText', '🎉 Launch your Dream E-commerce Business Today with Whiz Technologies!'],
+        ['topBarText', '🎉 Launch your Dream E-commerce Business Today with Whiz Technologies! Special 20% discount on Enterprise plan.'],
         ['shippingDhaka', '60'],
         ['shippingOutside', '120'],
         ['paymentBkash', 'true'],
         ['paymentNagad', 'true'],
         ['paymentSslcommerz', 'true'],
         ['paymentCod', 'true'],
-        ['footerAbout', 'Whiz Technologies is Bangladesh\'s premium E-commerce SaaS builder.']
+        ['footerAbout', 'Whiz Technologies is Bangladesh\'s premium E-commerce SaaS builder. We empower entrepreneurs to launch and scale their online stores with cutting-edge tools.'],
+        ['heroBanners', JSON.stringify([
+          {
+            id: 'b1',
+            title: 'Build Your Dream E-Commerce Store',
+            subtitle: 'Whiz Technologies provides everything you need to start, run, and grow your online business in Bangladesh.',
+            imageUrl: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=2015&q=80',
+            buttonText: 'Start Your Free Trial',
+            buttonLink: '/register'
+          },
+          {
+            id: 'b2',
+            title: 'Integrated Payment Gateways',
+            subtitle: 'Accept payments seamlessly via bKash, Nagad, and SSLCommerz straight out of the box.',
+            imageUrl: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80',
+            buttonText: 'Explore Features',
+            buttonLink: '/services'
+          },
+          {
+            id: 'b3',
+            title: 'Scale Your Business Faster',
+            subtitle: 'Mobile-first design, lightning-fast performance, and built-in SEO tools for maximum conversion.',
+            imageUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80',
+            buttonText: 'View Pricing',
+            buttonLink: '/products'
+          }
+        ])]
       ];
       for (const [k, v] of defaultSettings) {
         await sqliteClient.execute({
@@ -296,6 +360,102 @@ export const migrateDb = async () => {
         args: ["Super Admin", "whiztechbd@gmail.com", defaultHash, "super_admin"]
       });
       console.log("[DB] Super admin account initialized (whiztechbd@gmail.com).");
+    }
+
+    // Auto-seed Services if empty
+    const checkServices = await sqliteClient.execute("SELECT COUNT(*) as count FROM services");
+    const servicesCount = Number(checkServices.rows?.[0]?.[0] ?? (checkServices.rows?.[0] as any)?.count ?? 0);
+    if (servicesCount === 0) {
+      console.log("[DB] Seeding default services...");
+      const defaultServices = [
+        ['E-commerce SaaS Platform', 'ecommerce-saas', 'All-in-one platform to build, manage, and scale your online store.', 'Whiz Technologies is a fully managed cloud solution. Get inventory management, advanced analytics, custom domain support, and built-in local payment gateways (bKash, Nagad, SSLCommerz).', 'Monitor', 'https://images.unsplash.com/photo-1518770660439-4636190af475?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80', 25000, 'published', 1],
+        ['Custom Enterprise Software', 'enterprise-software', 'Tailor-made software solutions to automate your business operations.', 'From custom ERPs to HR Management systems, we build scalable and secure enterprise software tailored to your specific workflows and business needs.', 'Code', 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?ixlib=rb-4.0.3&auto=format&fit=crop&w=2070&q=80', 150000, 'published', 2],
+        ['Digital Marketing & SEO', 'digital-marketing', 'Drive targeted traffic and increase sales with data-driven marketing.', 'Comprehensive digital marketing strategies including Search Engine Optimization (SEO), Social Media Marketing (SMM), and Pay-Per-Click (PPC) advertising tailored for the Bangladeshi market.', 'TrendingUp', 'https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?ixlib=rb-4.0.3&auto=format&fit=crop&w=2074&q=80', 15000, 'published', 3]
+      ];
+      for (const s of defaultServices) {
+        await sqliteClient.execute({
+          sql: "INSERT OR IGNORE INTO services (name, slug, short_description, full_description, icon, featured_image, price, status, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          args: s
+        });
+      }
+    }
+
+    // Auto-seed Product Categories & Products if empty
+    const checkProducts = await sqliteClient.execute("SELECT COUNT(*) as count FROM products");
+    const productsCount = Number(checkProducts.rows?.[0]?.[0] ?? (checkProducts.rows?.[0] as any)?.count ?? 0);
+    if (productsCount === 0) {
+      console.log("[DB] Seeding default products...");
+      await sqliteClient.execute("INSERT OR IGNORE INTO product_categories (id, name, slug, description) VALUES (1, 'SaaS Subscriptions', 'saas', 'Monthly/Yearly SaaS plans')");
+      await sqliteClient.execute("INSERT OR IGNORE INTO product_categories (id, name, slug, description) VALUES (2, 'Ready Software', 'ready-software', 'One-time purchase software')");
+
+      const defaultProducts = [
+        [1, 'Whiz Technologies Basic Plan (Yearly)', 'shopdesh-basic', 'SD-BASIC-1Y', 12000, 10000, 999, 'Perfect for new businesses. Up to 500 products, bKash & Nagad integration.', 'Start your e-commerce journey with the Basic plan. Includes a free sub-domain (.shopdesh.com), standard themes, bKash/Nagad manual integration, up to 500 products, and standard support.', 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 1, 'published'],
+        [1, 'Whiz Technologies Pro Plan (Yearly)', 'shopdesh-pro', 'SD-PRO-1Y', 25000, 20000, 999, 'For growing brands. Custom domain, unlimited products, SSLCommerz.', 'The Pro plan includes everything in Basic, plus Custom Domain integration, Unlimited Products, Automated SSLCommerz/bKash API integrations, advanced analytics, and priority 24/7 support.', 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 1, 'published'],
+        [2, 'Smart POS System (Offline)', 'smart-pos', 'SD-POS-01', 15000, null, 50, 'Desktop Point of Sale software for retail shops and supershops.', 'Robust POS system with barcode scanner support, inventory management, daily sales reporting, and invoice printing capabilities. One-time installation charge.', 'https://images.unsplash.com/photo-1556740758-90de374c12ad?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 0, 'published']
+      ];
+      for (const p of defaultProducts) {
+        await sqliteClient.execute({
+          sql: "INSERT OR IGNORE INTO products (category_id, name, slug, sku, price, sale_price, stock, short_description, description, featured_image, is_digital, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          args: p
+        });
+      }
+    }
+
+    // Auto-seed Clients if empty
+    const checkClients = await sqliteClient.execute("SELECT COUNT(*) as count FROM clients");
+    const clientsCount = Number(checkClients.rows?.[0]?.[0] ?? (checkClients.rows?.[0] as any)?.count ?? 0);
+    if (clientsCount === 0) {
+      console.log("[DB] Seeding default clients...");
+      const defaultClients = [
+        ['Daraz BD', 'https://upload.wikimedia.org/wikipedia/commons/d/d2/Daraz_logo_color.png', 1],
+        ['Pathao', 'https://upload.wikimedia.org/wikipedia/commons/e/ec/Pathao_Logo.svg', 2],
+        ['Chaldal', 'https://chaldal.com/asset/Egg.ChaldalWeb.Fabric/Egg.ChaldalWeb/1.0.119/Default/components/header/Header/images/logo-small.png', 3],
+        ['Walton', 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Walton_Group_Logo.svg/1024px-Walton_Group_Logo.svg.png', 4]
+      ];
+      for (const c of defaultClients) {
+        await sqliteClient.execute({
+          sql: "INSERT OR IGNORE INTO clients (name, logo_url, sort_order) VALUES (?, ?, ?)",
+          args: c
+        });
+      }
+    }
+
+    // Auto-seed Portfolio if empty
+    const checkPortfolio = await sqliteClient.execute("SELECT COUNT(*) as count FROM portfolio");
+    const portfolioCount = Number(checkPortfolio.rows?.[0]?.[0] ?? (checkPortfolio.rows?.[0] as any)?.count ?? 0);
+    if (portfolioCount === 0) {
+      console.log("[DB] Seeding default portfolio items...");
+      const defaultPortfolio = [
+        ['TechGadgets E-Commerce', 'techgadgets', 'E-Commerce Platform', 'TechGadgets BD', 'https://example.com', 'https://images.unsplash.com/photo-1498049794561-7780e7231661?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'A fully responsive electronic gadget store with integrated local payments and multi-warehouse inventory management.', 1],
+        ['DeshiFashion Boutique', 'deshifashion', 'Fashion & Apparel', 'DeshiFashion', 'https://example.com', 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'A visually stunning online clothing boutique featuring custom sizing charts and Instagram feed integration.', 1],
+        ['HealthyBites Organic', 'healthybites', 'Food & Grocery', 'HealthyBites', 'https://example.com', 'https://images.unsplash.com/photo-1506617420156-8e4536971650?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'Grocery and organic food delivery app with recurring subscriptions and delivery slots.', 1]
+      ];
+      for (const pf of defaultPortfolio) {
+        await sqliteClient.execute({
+          sql: "INSERT OR IGNORE INTO portfolio (title, slug, category, client_name, project_url, image_url, description, featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          args: pf
+        });
+      }
+    }
+
+    // Auto-seed Blog Posts if empty
+    const checkBlog = await sqliteClient.execute("SELECT COUNT(*) as count FROM blog_posts");
+    const blogCount = Number(checkBlog.rows?.[0]?.[0] ?? (checkBlog.rows?.[0] as any)?.count ?? 0);
+    if (blogCount === 0) {
+      console.log("[DB] Seeding default blog...");
+      await sqliteClient.execute("INSERT OR IGNORE INTO blog_categories (id, name, slug) VALUES (1, 'E-commerce Tips', 'ecommerce-tips')");
+      await sqliteClient.execute("INSERT OR IGNORE INTO blog_categories (id, name, slug) VALUES (2, 'Company News', 'news')");
+
+      const defaultBlogs = [
+        [1, 'How to Start an E-Commerce Business in Bangladesh', 'start-ecommerce-bangladesh', 'Starting an e-commerce business in Bangladesh has never been easier. With platforms like Whiz Technologies, you can launch a store within minutes.', '<p>Starting an e-commerce business in Bangladesh has never been easier. With platforms like Whiz Technologies, you can launch a store within minutes.</p><h3>1. Choose Your Niche</h3><p>Identify products that are in high demand but have low competition.</p><h3>2. Set up Payment Gateways</h3><p>Customers prefer bKash and Cash on Delivery. Make sure your site supports them.</p><h3>3. Reliable Logistics</h3><p>Partner with courier services like Pathao or Steadfast to ensure timely deliveries across the country.</p>', 'https://images.unsplash.com/photo-1661956602116-aa6865609028?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'published'],
+        [1, 'Top 5 Strategies to Increase Your Online Sales', 'increase-online-sales', 'Driving traffic to your store is just the beginning. You need to convert that traffic into paying customers.', '<p>Driving traffic to your store is just the beginning. You need to convert that traffic into paying customers.</p><ul><li><strong>High-Quality Images:</strong> Clear photos build trust.</li><li><strong>Clear Product Descriptions:</strong> Detail the benefits, not just features.</li><li><strong>Smooth Checkout:</strong> A complicated checkout process leads to cart abandonment.</li></ul>', 'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'published']
+      ];
+      for (const b of defaultBlogs) {
+        await sqliteClient.execute({
+          sql: "INSERT OR IGNORE INTO blog_posts (category_id, title, slug, summary, content, featured_image, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          args: b
+        });
+      }
     }
   } catch (initErr: any) {
     console.error("[DB] Table auto-migration error:", initErr?.message);
