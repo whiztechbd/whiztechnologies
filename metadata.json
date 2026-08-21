@@ -1,0 +1,6 @@
+{
+  "name": "Whiz Technologies SaaS Builder",
+  "description": "An all-in-one E-Commerce SaaS Builder and multi-tenant store platform with local payments, admin dashboard, and CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

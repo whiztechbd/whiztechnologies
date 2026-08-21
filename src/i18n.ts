@@ -1,0 +1,139 @@
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import LanguageDetector from 'i18next-browser-languagedetector';
+
+const resources = {
+  en: {
+    translation: {
+      "nav": {
+        "home": "Home",
+        "services": "Services",
+        "products": "Products",
+        "portfolio": "Portfolio",
+        "blog": "Blog",
+        "iptv": "IPTV",
+        "myAccount": "My Account",
+        "adminPanel": "Admin Panel",
+        "login": "Login"
+      },
+      "home": {
+        "heroTitle1": "Smart IT Solutions.",
+        "heroTitle2": "Powerful Digital Experiences.",
+        "heroSubtitle": "Professional website development, custom software, and digital marketing tailored for modern businesses in Bangladesh and worldwide.",
+        "getCustomQuote": "Get a Custom Quote",
+        "exploreServices": "Explore Services",
+        "trustedBy": "Trusted By Our Clients",
+        "ourServices": "Our Services",
+        "servicesSubtitle": "Comprehensive technology solutions designed to scale your business.",
+        "learnMore": "Learn more"
+      },
+      "customOrder": {
+        "title": "Start Your Custom Project",
+        "subtitle": "Tell us what you need, and we'll build the perfect solution for you.",
+        "step1": "What do you need?",
+        "step2": "Project Details",
+        "step3": "Contact Information",
+        "nextStep": "Next Step",
+        "back": "Back",
+        "submit": "Submit Request",
+        "requestReceived": "Request Received!",
+        "requestDesc": "Thank you for reaching out. Our team will review your requirements and get back to you with a custom quote shortly.",
+        "returnHome": "Return to Home",
+        "budgetLabel": "Estimated Budget Range (৳)",
+        "budgetSelect": "Select a budget range",
+        "detailsLabel": "Detailed Requirements",
+        "detailsPlaceholder": "Describe the features and goals of your project...",
+        "nameLabel": "Full Name *",
+        "emailLabel": "Email Address *",
+        "phoneLabel": "Phone / WhatsApp",
+        "projectTypes": {
+          "Website Development": "Website Development",
+          "E-commerce Website": "E-commerce Website",
+          "Web Application": "Web Application",
+          "Custom Software": "Custom Software",
+          "Digital Marketing": "Digital Marketing",
+          "Other": "Other"
+        }
+      },
+      "footer": {
+        "quickLinks": "Quick Links",
+        "services": "Services",
+        "contactUs": "Contact Us",
+        "copyright": "All rights reserved."
+      }
+    }
+  },
+  bn: {
+    translation: {
+      "nav": {
+        "home": "হোম",
+        "services": "সার্ভিসসমূহ",
+        "products": "প্রোডাক্টস",
+        "portfolio": "পোর্টফোলিও",
+        "blog": "ব্লগ",
+        "iptv": "আইপিটিভি",
+        "myAccount": "আমার একাউন্ট",
+        "adminPanel": "অ্যাডমিন প্যানেল",
+        "login": "লগইন"
+      },
+      "home": {
+        "heroTitle1": "স্মার্ট আইটি সলিউশন।",
+        "heroTitle2": "শক্তিশালী ডিজিটাল অভিজ্ঞতা।",
+        "heroSubtitle": "বাংলাদেশ এবং বিশ্বব্যাপী আধুনিক ব্যবসার জন্য প্রফেশনাল ওয়েবসাইট ডেভেলপমেন্ট, কাস্টম সফটওয়্যার এবং ডিজিটাল মার্কেটিং সার্ভিস।",
+        "getCustomQuote": "কাস্টম কোটেশন পান",
+        "exploreServices": "সার্ভিসসমূহ দেখুন",
+        "trustedBy": "আমাদের সম্মানিত ক্লায়েন্টবৃন্দ",
+        "ourServices": "আমাদের সার্ভিসসমূহ",
+        "servicesSubtitle": "আপনার ব্যবসাকে সমৃদ্ধ করতে আমাদের নির্ভরযোগ্য প্রযুক্তি সমাধান।",
+        "learnMore": "আরও জানুন"
+      },
+      "customOrder": {
+        "title": "আপনার কাস্টম প্রজেক্ট শুরু করুন",
+        "subtitle": "আপনার কী প্রয়োজন তা আমাদের জানান, আমরা আপনার জন্য সেরা সমাধানটি তৈরি করব।",
+        "step1": "আপনার কী প্রয়োজন?",
+        "step2": "প্রজেক্টের বিস্তারিত",
+        "step3": "যোগাযোগের তথ্য",
+        "nextStep": "পরবর্তী ধাপ",
+        "back": "পেছনে যান",
+        "submit": "রিকোয়েস্ট সাবমিট করুন",
+        "requestReceived": "রিকোয়েস্ট গৃহীত হয়েছে!",
+        "requestDesc": "যোগাযোগ করার জন্য ধন্যবাদ। আমাদের টিম আপনার প্রজেক্টটি পর্যালোচনা করে শীঘ্রই একটি কাস্টম কোটেশন নিয়ে আপনার সাথে যোগাযোগ করবে।",
+        "returnHome": "হোমে ফিরে যান",
+        "budgetLabel": "আনুমানিক বাজেট (৳)",
+        "budgetSelect": "বাজেট সিলেক্ট করুন",
+        "detailsLabel": "বিস্তারিত রিকোয়ারমেন্ট",
+        "detailsPlaceholder": "আপনার প্রজেক্টের ফিচার এবং লক্ষ্যগুলো বর্ণনা করুন...",
+        "nameLabel": "সম্পূর্ণ নাম *",
+        "emailLabel": "ইমেইল এড্রেস *",
+        "phoneLabel": "ফোন / হোয়াটসঅ্যাপ",
+        "projectTypes": {
+          "Website Development": "ওয়েবসাইট ডেভেলপমেন্ট",
+          "E-commerce Website": "ই-কমার্স ওয়েবসাইট",
+          "Web Application": "ওয়েব অ্যাপ্লিকেশন",
+          "Custom Software": "কাস্টম সফটওয়্যার",
+          "Digital Marketing": "ডিজিটাল মার্কেটিং",
+          "Other": "অন্যান্য"
+        }
+      },
+      "footer": {
+        "quickLinks": "কুইক লিঙ্ক",
+        "services": "সার্ভিসসমূহ",
+        "contactUs": "যোগাযোগ করুন",
+        "copyright": "সর্বস্বত্ব সংরক্ষিত।"
+      }
+    }
+  }
+};
+
+i18n
+  .use(LanguageDetector)
+  .use(initReactI18next)
+  .init({
+    resources,
+    fallbackLng: 'en',
+    interpolation: {
+      escapeValue: false 
+    }
+  });
+
+export default i18n;

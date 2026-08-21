@@ -1,0 +1,279 @@
+import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Menu, X, ShoppingCart, User, Globe } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useCartStore } from '../store/cart';
+import { useTranslation } from 'react-i18next';
+
+export default function MainLayout() {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const cartItems = useCartStore(state => state.items);
+  const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  const location = useLocation();
+  const { t, i18n } = useTranslation();
+
+  const toggleLanguage = () => {
+    const newLang = i18n.language === 'en' ? 'bn' : 'en';
+    i18n.changeLanguage(newLang);
+  };
+
+  const [settings, setSettings] = useState({
+    siteName: 'WHIZ TECHNOLOGIES',
+    contactEmail: 'info@whiztechbd.com',
+    contactPhone: '+880 1XXX XXXXXX',
+    contactAddress: 'Dhaka, Bangladesh',
+    logoUrl: '',
+    facebookUrl: '',
+    twitterUrl: '',
+    linkedinUrl: '',
+    topBarEnabled: 'false',
+    topBarText: '',
+    clientLogoHeight: '40',
+    footerAbout: 'Smart IT Solutions. Powerful Digital Experiences for Modern Businesses.'
+  });
+  
+  const [clients, setClients] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(data => {
+        if (Object.keys(data).length > 0) {
+          setSettings(prev => ({ ...prev, ...data }));
+        }
+      })
+      .catch(err => console.error("Could not load settings", err));
+      
+    fetch('/api/clients')
+      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(data => setClients(data))
+      .catch(err => console.error(err));
+  }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location.pathname]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
+      {/* Top Sliding Bar */}
+      {settings.topBarEnabled === 'true' && settings.topBarText && (
+        <div className="bg-indigo-600 text-white py-2 overflow-hidden relative flex items-center">
+          <div className="whitespace-nowrap animate-marquee flex items-center w-full">
+            <span className="mx-4 font-medium text-sm md:text-base px-4">{settings.topBarText}</span>
+            <span className="mx-4 font-medium text-sm md:text-base px-4">{settings.topBarText}</span>
+            <span className="mx-4 font-medium text-sm md:text-base px-4">{settings.topBarText}</span>
+            <span className="mx-4 font-medium text-sm md:text-base px-4">{settings.topBarText}</span>
+          </div>
+        </div>
+      )}
+
+      {/* Header */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
+            {/* Logo */}
+            <div className="flex-shrink-0 flex items-center">
+              <Link to="/" className="flex items-center gap-2">
+                {settings.logoUrl ? (
+                  <img src={settings.logoUrl} alt={settings.siteName} className="h-10 w-auto" />
+                ) : (
+                  <span className="text-2xl font-bold text-slate-900 uppercase tracking-tight">
+                    <span className="text-blue-600">WHIZ</span> TECHNOLOGIES
+                  </span>
+                )}
+              </Link>
+            </div>
+
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex space-x-8">
+              <Link to="/" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.home')}</Link>
+              <Link to="/services" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.services')}</Link>
+              <Link to="/portfolio" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.portfolio')}</Link>
+              <Link to="/products" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.products')}</Link>
+              <Link to="/iptv" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.iptv')}</Link>
+              <Link to="/blog" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.blog')}</Link>
+            </nav>
+
+            {/* Desktop Actions */}
+            <div className="hidden md:flex items-center space-x-5">
+              <button onClick={toggleLanguage} className="flex items-center gap-1 text-slate-600 hover:text-blue-600 font-medium px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 transition-colors">
+                <Globe className="h-4 w-4" />
+                <span>{i18n.language === 'en' ? 'BN' : 'EN'}</span>
+              </button>
+              
+              <Link to="/cart" className="text-slate-600 hover:text-blue-600 relative">
+                <ShoppingCart className="h-6 w-6" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-blue-600 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+              <Link to="/account" className="text-slate-600 hover:text-blue-600">
+                <User className="h-6 w-6" />
+              </Link>
+              <Link to="/custom-order" className="bg-blue-600 text-white px-5 py-2.5 rounded-md font-medium hover:bg-blue-700 transition-colors shadow-sm">
+                Get a Quote
+              </Link>
+            </div>
+
+            {/* Mobile menu button */}
+            <div className="md:hidden flex items-center space-x-4">
+              <button onClick={toggleLanguage} className="flex items-center gap-1 text-slate-600 hover:text-blue-600 font-medium px-2 py-1 rounded-md border border-slate-200 hover:bg-slate-50 transition-colors">
+                <span>{i18n.language === 'en' ? 'BN' : 'EN'}</span>
+              </button>
+              
+              <Link to="/cart" className="text-slate-600 relative">
+                <ShoppingCart className="h-6 w-6" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-blue-600 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </Link>
+              <button
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                className="text-slate-600 hover:text-slate-900 focus:outline-none p-1"
+                aria-label="Toggle menu"
+              >
+                {isMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        <div className={`md:hidden bg-white border-t border-slate-100 transition-all duration-300 overflow-hidden ${isMenuOpen ? 'max-h-[500px] border-b' : 'max-h-0'}`}>
+          <div className="px-4 py-4 space-y-2">
+            <Link to="/" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.home')}</Link>
+            <Link to="/services" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.services')}</Link>
+            <Link to="/portfolio" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.portfolio')}</Link>
+            <Link to="/products" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.products')}</Link>
+            <Link to="/iptv" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.iptv')}</Link>
+            <Link to="/blog" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.blog')}</Link>
+            <Link to="/account" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.myAccount')}</Link>
+            <div className="pt-4 px-3">
+              <Link to="/custom-order" className="block w-full text-center bg-blue-600 text-white px-4 py-3 rounded-md font-medium shadow-sm">
+                Get a Quote
+              </Link>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow flex flex-col w-full overflow-x-hidden">
+        <Outlet />
+      </main>
+
+      {/* Trusted By Our Clients Section */}
+      {clients.length > 0 && (
+        <section className="bg-white py-10 md:py-14 border-t border-slate-100 overflow-hidden relative">
+          <div className="max-w-7xl mx-auto px-4 mb-8">
+            <h2 className="text-xs md:text-sm font-bold tracking-widest text-slate-400 uppercase text-center">Trusted By Our Clients</h2>
+          </div>
+          
+          <div className="relative flex overflow-x-hidden group">
+            <div className="animate-marquee flex items-center gap-12 md:gap-20 px-6">
+              {/* Duplicate array for seamless infinite loop */}
+              {[...clients, ...clients, ...clients, ...clients].map((client, index) => (
+                <div key={`${client.id}-${index}`} className="flex-shrink-0 grayscale hover:grayscale-0 transition-all opacity-70 hover:opacity-100">
+                  {client.logoUrl ? (
+                    <img src={client.logoUrl} alt={client.name} className="w-auto object-contain max-w-[120px] md:max-w-[180px]" style={{ height: `${settings.clientLogoHeight || 40}px` }} />
+                  ) : (
+                    <div className="text-lg md:text-2xl font-bold text-slate-600 whitespace-nowrap">{client.name}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Footer */}
+      <footer className="bg-slate-900 text-slate-300 py-12 md:py-16 border-t border-slate-800 relative overflow-hidden">
+        {/* Abstract Background Decoration */}
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 rounded-full bg-blue-500/5 blur-3xl pointer-events-none"></div>
+        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none"></div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+            <div>
+              <h3 className="text-xl font-bold text-white mb-4 uppercase tracking-wider">{settings.siteName}</h3>
+              <p className="text-sm text-slate-400 mb-6 leading-relaxed">
+                {settings.footerAbout || 'Smart IT Solutions. Powerful Digital Experiences for Modern Businesses.'}
+              </p>
+              
+              <div className="flex space-x-4">
+                {settings.facebookUrl && (
+                  <a href={settings.facebookUrl} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">
+                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fillRule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" clipRule="evenodd" />
+                    </svg>
+                  </a>
+                )}
+                {settings.twitterUrl && (
+                  <a href={settings.twitterUrl} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">
+                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84" />
+                    </svg>
+                  </a>
+                )}
+                {settings.linkedinUrl && (
+                  <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-white transition-colors">
+                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fillRule="evenodd" d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" clipRule="evenodd" />
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </div>
+            
+            <div>
+              <h4 className="text-white font-semibold mb-4 tracking-wide">{t('footer.services')}</h4>
+              <ul className="space-y-3 text-sm text-slate-400">
+                <li><Link to="/services" className="hover:text-white transition-colors">Website Development</Link></li>
+                <li><Link to="/services" className="hover:text-white transition-colors">Web-Based Software</Link></li>
+                <li><Link to="/services" className="hover:text-white transition-colors">Digital Marketing</Link></li>
+                <li><Link to="/iptv" className="hover:text-white transition-colors">IPTV Subscription</Link></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="text-white font-semibold mb-4 tracking-wide">{t('footer.quickLinks')}</h4>
+              <ul className="space-y-3 text-sm text-slate-400">
+                <li><Link to="/products" className="hover:text-white transition-colors">Software Shop</Link></li>
+                <li><Link to="/portfolio" className="hover:text-white transition-colors">Our Portfolio</Link></li>
+                <li><Link to="/blog" className="hover:text-white transition-colors">Tech Blog</Link></li>
+                <li><Link to="/custom-order" className="hover:text-white transition-colors">{t('footer.contactUs')}</Link></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="text-white font-semibold mb-4 tracking-wide">{t('footer.contactUs')}</h4>
+              <ul className="space-y-3 text-sm text-slate-400">
+                <li className="flex items-start">
+                  <span className="mt-0.5 mr-2 opacity-80">✉</span>
+                  <a href={`mailto:${settings.contactEmail}`} className="hover:text-white transition-colors">{settings.contactEmail}</a>
+                </li>
+                <li className="flex items-start">
+                  <span className="mt-0.5 mr-2 opacity-80">✆</span>
+                  <a href={`tel:${settings.contactPhone}`} className="hover:text-white transition-colors">{settings.contactPhone}</a>
+                </li>
+                <li className="flex items-start">
+                  <span className="mt-0.5 mr-2 opacity-80">⚲</span>
+                  <span>{settings.contactAddress}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="mt-12 pt-8 border-t border-slate-800 text-sm text-center text-slate-500">
+            <p>&copy; {new Date().getFullYear()} {settings.siteName}. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
