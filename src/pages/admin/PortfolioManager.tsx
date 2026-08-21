@@ -8,7 +8,8 @@ export default function PortfolioManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [currentItem, setCurrentItem] = useState<any>(null);
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const { register, handleSubmit, reset } = useForm();
 
   useEffect(() => {
@@ -18,10 +19,11 @@ export default function PortfolioManager() {
   const fetchPortfolio = async () => {
     try {
       const res = await fetch('/api/portfolio');
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      setPortfolio(data);
+      const data = await res.json().catch(() => []);
+      setPortfolio(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch portfolio', error);
+      setPortfolio([]);
     } finally {
       setIsLoading(false);
     }
@@ -41,15 +43,16 @@ export default function PortfolioManager() {
         body: JSON.stringify(data)
       });
       
-      if (!res.ok) throw new Error('Failed to save portfolio item');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to save portfolio item');
       
       await fetchPortfolio();
       setIsEditing(false);
       setCurrentItem(null);
       reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to save portfolio item');
+      alert(error.message || 'Failed to save portfolio item');
     }
   };
 

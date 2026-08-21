@@ -174,24 +174,6 @@ export default function LoginPage() {
                 </>
               )}
             </button>
-
-            {/* Quick Demo Credentials Autofill */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-600 flex items-center justify-between gap-3">
-              <div>
-                <p className="font-semibold text-slate-800">Super Admin Account:</p>
-                <p className="font-mono text-[11px] text-slate-500">whiztechbd@gmail.com / admin123</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setValue('email', 'whiztechbd@gmail.com', { shouldValidate: true });
-                  setValue('password', 'admin123', { shouldValidate: true });
-                }}
-                className="px-2.5 py-1.5 bg-white border border-slate-300 hover:border-blue-500 hover:text-blue-600 font-medium rounded-lg text-xs transition-colors shadow-sm whitespace-nowrap"
-              >
-                Auto-fill
-              </button>
-            </div>
             
             <div className="relative mt-8">
               <div className="absolute inset-0 flex items-center">

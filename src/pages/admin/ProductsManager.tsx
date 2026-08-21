@@ -10,7 +10,8 @@ export default function ProductsManager() {
   const [isUploading, setIsUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentProduct, setCurrentProduct] = useState<any>(null);
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const { register, handleSubmit, reset, setValue, watch } = useForm();
   
   const featuredImage = watch('featuredImage');
@@ -23,20 +24,22 @@ export default function ProductsManager() {
   const fetchCategories = async () => {
     try {
       const res = await fetch('/api/shop/categories');
-      const data = await res.text().then(t => t ? JSON.parse(t) : []);
+      const data = await res.json().catch(() => []);
       setCategories(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch categories', error);
+      setCategories([]);
     }
   };
 
   const fetchProducts = async () => {
     try {
       const res = await fetch('/api/shop/products');
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      setProducts(data);
+      const data = await res.json().catch(() => []);
+      setProducts(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch products', error);
+      setProducts([]);
     } finally {
       setIsLoading(false);
     }
@@ -85,15 +88,16 @@ export default function ProductsManager() {
         body: JSON.stringify(data)
       });
       
-      if (!res.ok) throw new Error('Failed to save product');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to save product');
       
       await fetchProducts();
       setIsEditing(false);
       setCurrentProduct(null);
       reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to save product');
+      alert(error.message || 'Failed to save product');
     }
   };
 
@@ -276,7 +280,7 @@ export default function ProductsManager() {
                     {categories.find(c => c.id === p.categoryId)?.name || 'N/A'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-slate-700">
-                    ৳{p.price.toLocaleString()}
+                    ৳{Number(p.price || 0).toLocaleString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-slate-700">
                     {p.stock}
@@ -301,7 +305,7 @@ export default function ProductsManager() {
               ))}
               {products.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-6 py-4 text-center text-slate-500">No products found.</td>
+                  <td colSpan={6} className="px-6 py-4 text-center text-slate-500">No products found.</td>
                 </tr>
               )}
             </tbody>

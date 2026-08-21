@@ -3,7 +3,8 @@ import { useAuthStore } from '../../store/auth';
 import { Save, Settings, Globe, Mail, Phone, MapPin, Upload, Truck, CreditCard, Layout } from 'lucide-react';
 
 export default function SettingsManager() {
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -81,9 +82,9 @@ export default function SettingsManager() {
 
   useEffect(() => {
     fetch('/api/settings')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(res => res.json().catch(() => ({})))
       .then(data => {
-        if (Object.keys(data).length > 0) {
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
           setSettings(prev => ({
             ...prev,
             ...data
@@ -114,7 +115,8 @@ export default function SettingsManager() {
         },
         body: JSON.stringify(settings)
       });
-      if (!res.ok) throw new Error('Failed to update settings');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to update settings');
       setSuccessMsg('Settings updated successfully!');
       setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err: any) {

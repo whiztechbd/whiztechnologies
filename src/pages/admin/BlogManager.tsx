@@ -8,7 +8,8 @@ export default function BlogManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [currentPost, setCurrentPost] = useState<any>(null);
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const { register, handleSubmit, reset } = useForm();
 
   useEffect(() => {
@@ -18,10 +19,11 @@ export default function BlogManager() {
   const fetchPosts = async () => {
     try {
       const res = await fetch('/api/blog/posts');
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      setPosts(data);
+      const data = await res.json().catch(() => []);
+      setPosts(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch posts', error);
+      setPosts([]);
     } finally {
       setIsLoading(false);
     }
@@ -41,15 +43,16 @@ export default function BlogManager() {
         body: JSON.stringify(data)
       });
       
-      if (!res.ok) throw new Error('Failed to save post');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to save post');
       
       await fetchPosts();
       setIsEditing(false);
       setCurrentPost(null);
       reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to save post');
+      alert(error.message || 'Failed to save post');
     }
   };
 

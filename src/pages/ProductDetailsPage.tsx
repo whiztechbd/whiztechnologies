@@ -183,11 +183,11 @@ export default function ProductDetailsPage() {
               
               <div className="flex items-end gap-4 mb-6 pb-6 border-b border-slate-100">
                 <div className="text-4xl font-black text-slate-900">
-                  ৳{product.salePrice ? product.salePrice.toLocaleString() : product.price.toLocaleString()}
+                  ৳{product.salePrice ? Number(product.salePrice).toLocaleString() : Number(product.price || 0).toLocaleString()}
                 </div>
                 {product.salePrice && (
                   <div className="text-xl font-bold text-slate-400 line-through mb-1">
-                    ৳{product.price.toLocaleString()}
+                    ৳{Number(product.price || 0).toLocaleString()}
                   </div>
                 )}
               </div>

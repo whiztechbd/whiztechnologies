@@ -22,12 +22,14 @@ export default function OrdersManager() {
         fetch('/api/orders', { headers: { 'Authorization': `Bearer ${token}` } }),
         fetch('/api/custom-orders', { headers: { 'Authorization': `Bearer ${token}` } })
       ]);
-      const dataOrders = await resOrders.text().then(t => t ? JSON.parse(t) : {});
-      const dataCustom = await resCustom.text().then(t => t ? JSON.parse(t) : {});
-      setOrders(dataOrders);
-      setCustomOrders(dataCustom);
+      const dataOrders = await resOrders.json().catch(() => []);
+      const dataCustom = await resCustom.json().catch(() => []);
+      setOrders(Array.isArray(dataOrders) ? dataOrders : []);
+      setCustomOrders(Array.isArray(dataCustom) ? dataCustom : []);
     } catch (error) {
       console.error('Failed to fetch orders', error);
+      setOrders([]);
+      setCustomOrders([]);
     } finally {
       setIsLoading(false);
     }
@@ -106,7 +108,7 @@ export default function OrdersManager() {
             {activeTab === 'standard' && orders.map((o) => (
               <tr key={o.id}>
                 <td className="px-6 py-4 font-medium text-slate-900">{o.orderNumber}</td>
-                <td className="px-6 py-4 text-slate-500">৳{o.totalAmount.toLocaleString()}</td>
+                <td className="px-6 py-4 text-slate-500">৳{Number(o.totalAmount || 0).toLocaleString()}</td>
                 <td className="px-6 py-4 text-slate-500">{new Date(o.createdAt).toLocaleDateString()}</td>
                 <td className="px-6 py-4">
                   <select 

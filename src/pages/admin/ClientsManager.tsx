@@ -9,7 +9,8 @@ export default function ClientsManager() {
   const [isUploading, setIsUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentClient, setCurrentClient] = useState<any>(null);
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const { register, handleSubmit, reset, setValue, watch } = useForm();
   
   const logoUrl = watch('logoUrl');
@@ -21,10 +22,11 @@ export default function ClientsManager() {
   const fetchClients = async () => {
     try {
       const res = await fetch('/api/clients');
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      setClients(data);
+      const data = await res.json().catch(() => []);
+      setClients(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch clients', error);
+      setClients([]);
     } finally {
       setIsLoading(false);
     }
@@ -73,15 +75,16 @@ export default function ClientsManager() {
         body: JSON.stringify(data)
       });
       
-      if (!res.ok) throw new Error('Failed to save client');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to save client');
       
       await fetchClients();
       setIsEditing(false);
       setCurrentClient(null);
       reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to save client');
+      alert(error.message || 'Failed to save client');
     }
   };
 

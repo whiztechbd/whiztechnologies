@@ -59,7 +59,11 @@ shopRouter.get("/products", async (req: AuthRequest, res: Response) => {
 
 shopRouter.get("/products/:slug", async (req: AuthRequest, res: Response) => {
   try {
-    const result = await db.select().from(products).where(eq(products.slug, req.params.slug));
+    const slugOrId = req.params.slug;
+    let result = await db.select().from(products).where(eq(products.slug, slugOrId));
+    if (result.length === 0 && !isNaN(Number(slugOrId))) {
+      result = await db.select().from(products).where(eq(products.id, Number(slugOrId)));
+    }
     if (result.length === 0) return res.status(404).json({ error: "Product not found" });
     res.json(result[0]);
   } catch (error) {

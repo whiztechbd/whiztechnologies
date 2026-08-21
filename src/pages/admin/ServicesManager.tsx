@@ -8,7 +8,8 @@ export default function ServicesManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [currentService, setCurrentService] = useState<any>(null);
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const { register, handleSubmit, reset, formState: { errors } } = useForm();
 
   useEffect(() => {
@@ -18,10 +19,11 @@ export default function ServicesManager() {
   const fetchServices = async () => {
     try {
       const res = await fetch('/api/services');
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      setServices(data);
+      const data = await res.json().catch(() => []);
+      setServices(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch services', error);
+      setServices([]);
     } finally {
       setIsLoading(false);
     }
@@ -41,15 +43,16 @@ export default function ServicesManager() {
         body: JSON.stringify(data)
       });
       
-      if (!res.ok) throw new Error('Failed to save service');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to save service');
       
       await fetchServices();
       setIsEditing(false);
       setCurrentService(null);
       reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to save service');
+      alert(error.message || 'Failed to save service');
     }
   };
 

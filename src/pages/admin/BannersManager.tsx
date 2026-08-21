@@ -12,7 +12,8 @@ interface Banner {
 }
 
 export default function BannersManager() {
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -20,17 +21,22 @@ export default function BannersManager() {
 
   useEffect(() => {
     fetch('/api/settings')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(res => res.json().catch(() => ({})))
       .then(data => {
-        if (data.heroBanners) {
+        if (data && data.heroBanners) {
           try {
-            setBanners(data.heroBanners.trim() ? JSON.parse(data.heroBanners) : []);
+            const parsed = typeof data.heroBanners === 'string' ? JSON.parse(data.heroBanners) : data.heroBanners;
+            setBanners(Array.isArray(parsed) ? parsed : []);
           } catch (e) {
             console.error('Failed to parse heroBanners');
+            setBanners([]);
           }
         }
       })
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        setBanners([]);
+      });
   }, []);
 
   const addBanner = () => {

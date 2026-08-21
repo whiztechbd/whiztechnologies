@@ -8,7 +8,8 @@ export default function IptvManager() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [currentPackage, setCurrentPackage] = useState<any>(null);
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
   const { register, handleSubmit, reset } = useForm();
 
   useEffect(() => {
@@ -18,10 +19,11 @@ export default function IptvManager() {
   const fetchPackages = async () => {
     try {
       const res = await fetch('/api/iptv/packages');
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      setPackages(data);
+      const data = await res.json().catch(() => []);
+      setPackages(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Failed to fetch packages', error);
+      setPackages([]);
     } finally {
       setIsLoading(false);
     }
@@ -41,15 +43,16 @@ export default function IptvManager() {
         body: JSON.stringify(data)
       });
       
-      if (!res.ok) throw new Error('Failed to save package');
+      const resData = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(resData.error || 'Failed to save package');
       
       await fetchPackages();
       setIsEditing(false);
       setCurrentPackage(null);
       reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to save package');
+      alert(error.message || 'Failed to save package');
     }
   };
 
@@ -160,7 +163,7 @@ export default function IptvManager() {
                 <tr key={p.id}>
                   <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-900">{p.name}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-slate-500">{p.durationMonths} Months</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-slate-900">৳{p.price.toLocaleString()}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-slate-900">৳{Number(p.price || 0).toLocaleString()}</td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${p.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                       {p.status}

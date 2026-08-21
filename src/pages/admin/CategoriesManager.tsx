@@ -15,7 +15,8 @@ export default function CategoriesManager() {
   const [isEditing, setIsEditing] = useState(false);
   const [currentCategory, setCurrentCategory] = useState<Partial<Category>>({});
   const [errorMsg, setErrorMsg] = useState('');
-  const { token } = useAuthStore();
+  const { token: storeToken } = useAuthStore();
+  const token = storeToken || localStorage.getItem('token');
 
   useEffect(() => {
     fetchCategories();

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/auth';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 export default function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -177,7 +178,9 @@ export default function AdminLayout() {
           </div>
         </header>
         <div className="p-8">
-          <Outlet />
+          <ErrorBoundary fallbackTitle="Admin Section Error">
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
     </div>

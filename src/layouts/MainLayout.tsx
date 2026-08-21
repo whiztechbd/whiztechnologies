@@ -3,6 +3,7 @@ import { Menu, X, ShoppingCart, User, Globe } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useCartStore } from '../store/cart';
 import { useTranslation } from 'react-i18next';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 export default function MainLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -35,18 +36,21 @@ export default function MainLayout() {
 
   useEffect(() => {
     fetch('/api/settings')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
+      .then(res => res.json().catch(() => ({})))
       .then(data => {
-        if (Object.keys(data).length > 0) {
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
           setSettings(prev => ({ ...prev, ...data }));
         }
       })
       .catch(err => console.error("Could not load settings", err));
       
     fetch('/api/clients')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
-      .then(data => setClients(data))
-      .catch(err => console.error(err));
+      .then(res => res.json().catch(() => []))
+      .then(data => setClients(Array.isArray(data) ? data : []))
+      .catch(err => {
+        console.error(err);
+        setClients([]);
+      });
   }, []);
 
   // Close mobile menu on route change
@@ -164,7 +168,9 @@ export default function MainLayout() {
 
       {/* Main Content */}
       <main className="flex-grow flex flex-col w-full overflow-x-hidden">
-        <Outlet />
+        <ErrorBoundary fallbackTitle="Page Load Error">
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       {/* Trusted By Our Clients Section */}

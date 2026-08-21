@@ -54,6 +54,7 @@ export default function App() {
         <Route path="iptv" element={<IptvPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:slug" element={<ProductDetailsPage />} />
+        <Route path="product/:slug" element={<ProductDetailsPage />} />
         <Route path="blog" element={<BlogPage />} />
         <Route path="blog/:slug" element={<BlogPostPage />} />
         <Route path="portfolio" element={<PortfolioPage />} />
