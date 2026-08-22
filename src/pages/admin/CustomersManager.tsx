@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Users, Search, Mail, Phone, Calendar } from 'lucide-react';

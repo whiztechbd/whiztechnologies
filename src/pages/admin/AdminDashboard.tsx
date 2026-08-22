@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { Users, ShoppingBag, DollarSign, Activity } from 'lucide-react';
 
 export default function AdminDashboard() {

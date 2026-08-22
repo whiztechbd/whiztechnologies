@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Save, Plus, Trash2, GripVertical, Image as ImageIcon, Upload, LayoutTemplate } from 'lucide-react';

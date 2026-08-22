@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Tag, Save, X } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';

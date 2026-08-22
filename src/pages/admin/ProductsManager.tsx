@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Plus, Edit2, Trash2, X, Upload } from 'lucide-react';
@@ -68,7 +69,7 @@ export default function ProductsManager() {
       setValue('featuredImage', data.url);
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Failed to upload image');
+      toast.error(error.message || 'Failed to upload image');
     } finally {
       setIsUploading(false);
     }
@@ -92,12 +93,13 @@ export default function ProductsManager() {
       if (!res.ok) throw new Error(resData.error || 'Failed to save product');
       
       await fetchProducts();
+      toast.success('Saved successfully!');
       setIsEditing(false);
       setCurrentProduct(null);
       reset();
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Failed to save product');
+      toast.error(error.message || 'Failed to save product');
     }
   };
 
@@ -110,9 +112,10 @@ export default function ProductsManager() {
       });
       if (!res.ok) throw new Error('Failed to delete');
       await fetchProducts();
+      toast.success('Saved successfully!');
     } catch (error) {
       console.error(error);
-      alert('Failed to delete product');
+      toast.error('Failed to delete product');
     }
   };
 

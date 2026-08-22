@@ -9,24 +9,24 @@ export default function HomePage() {
   
   const [settings, setSettings] = useState<any>({
     homeStatsEnabled: 'true',
-    homeStat1Value: '10K+', homeStat1Label: 'Active Stores',
-    homeStat2Value: '99.9%', homeStat2Label: 'Uptime',
-    homeStat3Value: '24/7', homeStat3Label: 'Support',
-    homeStat4Value: '5M+', homeStat4Label: 'Products Sold',
+    homeStat1Value: '10K+', homeStat1Label: t('home.stat1', 'Active Stores'),
+    homeStat2Value: '99.9%', homeStat2Label: t('home.stat2', 'Uptime'),
+    homeStat3Value: '24/7', homeStat3Label: t('home.stat3', 'Support'),
+    homeStat4Value: '5M+', homeStat4Label: t('home.stat4', 'Products Sold'),
     
     homeCtaEnabled: 'true',
-    homeCtaTitle: 'Ready to start your journey?',
-    homeCtaSubtitle: 'Partner with Whiz Technologies to elevate your digital presence and grow online.',
-    homeCtaBtnText: 'Get Started Today',
+    homeCtaTitle: t('home.ctaTitle', 'Ready to start your journey?'),
+    homeCtaSubtitle: t('home.ctaSubtitle', 'Partner with Whiz Technologies to elevate your digital presence and grow online.'),
+    homeCtaBtnText: t('home.ctaBtn', 'Get Started Today'),
     homeCtaBtnLink: '/register',
     
     homeFeaturesEnabled: 'true',
-    homeFeature1Title: 'Lightning Fast',
-    homeFeature1Desc: 'Optimized for speed and performance to ensure the best user experience.',
-    homeFeature2Title: 'Secure Platform',
-    homeFeature2Desc: 'Bank-grade security protocols to protect your data and transactions.',
-    homeFeature3Title: 'Mobile Ready',
-    homeFeature3Desc: 'Fully responsive design that looks perfect on all devices.',
+    homeFeature1Title: t('home.feat1Title', 'Lightning Fast'),
+    homeFeature1Desc: t('home.feat1Desc', 'Optimized for speed and performance to ensure the best user experience.'),
+    homeFeature2Title: t('home.feat2Title', 'Secure Platform'),
+    homeFeature2Desc: t('home.feat2Desc', 'Bank-grade security protocols to protect your data and transactions.'),
+    homeFeature3Title: t('home.feat3Title', 'Mobile Ready'),
+    homeFeature3Desc: t('home.feat3Desc', 'Fully responsive design that looks perfect on all devices.'),
   });
 
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
@@ -70,7 +70,11 @@ export default function HomePage() {
                     {settings[`homeStat${num}Value`]}
                   </div>
                   <div className="text-blue-200 font-medium tracking-wide uppercase text-sm">
-                    {settings[`homeStat${num}Label`]}
+                    {settings[`homeStat${num}Label`] === 'Active Stores' ? t('home.stat1', 'Active Stores') : 
+                     settings[`homeStat${num}Label`] === 'Uptime' ? t('home.stat2', 'Uptime') : 
+                     settings[`homeStat${num}Label`] === 'Support' ? t('home.stat3', 'Support') : 
+                     settings[`homeStat${num}Label`] === 'Products Sold' ? t('home.stat4', 'Products Sold') : 
+                     settings[`homeStat${num}Label`]}
                   </div>
                 </div>
               ))}
@@ -94,8 +98,8 @@ export default function HomePage() {
                 <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center mb-8 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
                   <Monitor className="h-8 w-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">Website Development</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">Professional websites at affordable and competitive pricing. Optimized for speed and SEO.</p>
+                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service1Title')}</h3>
+                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service1Desc')}</p>
                 <Link to="/services/website-development" className="inline-flex items-center gap-2 text-blue-600 font-bold hover:text-blue-700 group/link mt-auto">
                   {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
                 </Link>
@@ -109,8 +113,8 @@ export default function HomePage() {
                 <div className="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mb-8 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300">
                   <Code className="h-8 w-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">Web-Based Software</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">Custom business management software, CRM, and robust web applications.</p>
+                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service2Title')}</h3>
+                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service2Desc')}</p>
                 <Link to="/services/software" className="inline-flex items-center gap-2 text-indigo-600 font-bold hover:text-indigo-700 group/link mt-auto">
                   {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
                 </Link>
@@ -124,8 +128,8 @@ export default function HomePage() {
                 <div className="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center mb-8 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300">
                   <TrendingUp className="h-8 w-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">Digital Marketing</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">SEO, social media marketing, advertising and online growth solutions.</p>
+                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service3Title')}</h3>
+                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service3Desc')}</p>
                 <Link to="/services/marketing" className="inline-flex items-center gap-2 text-emerald-600 font-bold hover:text-emerald-700 group/link mt-auto">
                   {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
                 </Link>
@@ -139,8 +143,8 @@ export default function HomePage() {
                 <div className="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center mb-8 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300">
                   <Tv className="h-8 w-8" />
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">IPTV Subscription</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">Flexible and reliable IPTV subscription packages for high-quality streaming.</p>
+                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service4Title')}</h3>
+                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service4Desc')}</p>
                 <Link to="/iptv" className="inline-flex items-center gap-2 text-purple-600 font-bold hover:text-purple-700 group/link mt-auto">
                   {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
                 </Link>
@@ -156,11 +160,11 @@ export default function HomePage() {
           <div className="max-w-7xl mx-auto">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
               <div>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">Trending Products</h2>
-                <p className="text-lg text-slate-500 max-w-xl">Discover our most popular products chosen by hundreds of businesses to scale their operations.</p>
+                <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">{t('home.trendingProducts')}</h2>
+                <p className="text-lg text-slate-500 max-w-xl">{t('home.trendingSubtitle')}</p>
               </div>
               <Link to="/products" className="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-full transition-colors flex-shrink-0">
-                View All Products <ArrowRight className="h-5 w-5" />
+                {t('home.viewAllProducts')} <ArrowRight className="h-5 w-5" />
               </Link>
             </div>
             
@@ -212,8 +216,8 @@ export default function HomePage() {
           
           <div className="max-w-7xl mx-auto relative z-10">
             <div className="text-center mb-16 md:mb-20">
-              <h2 className="text-3xl md:text-5xl font-extrabold mb-6 tracking-tight text-white">Why Choose Whiz Technologies?</h2>
-              <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto">We provide the best tools and infrastructure to help you succeed in the digital world.</p>
+              <h2 className="text-3xl md:text-5xl font-extrabold mb-6 tracking-tight text-white">{t('home.whyChooseUs')}</h2>
+              <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto">{t('home.whyChooseUsSubtitle')}</p>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
@@ -222,9 +226,17 @@ export default function HomePage() {
                   <div className="w-14 h-14 bg-blue-500/20 text-blue-400 rounded-2xl flex items-center justify-center mb-6">
                     <CheckCircle2 className="w-7 h-7" />
                   </div>
-                  <h3 className="text-2xl font-bold mb-4 text-white">{settings[`homeFeature${num}Title`]}</h3>
+                  <h3 className="text-2xl font-bold mb-4 text-white">
+                    {settings[`homeFeature${num}Title`] === 'Lightning Fast' ? t('home.feat1Title', 'Lightning Fast') :
+                     settings[`homeFeature${num}Title`] === 'Secure Platform' ? t('home.feat2Title', 'Secure Platform') :
+                     settings[`homeFeature${num}Title`] === 'Mobile Ready' ? t('home.feat3Title', 'Mobile Ready') :
+                     settings[`homeFeature${num}Title`]}
+                  </h3>
                   <p className="text-slate-400 leading-relaxed text-lg">
-                    {settings[`homeFeature${num}Desc`]}
+                    {settings[`homeFeature${num}Desc`] === 'Optimized for speed and performance to ensure the best user experience.' ? t('home.feat1Desc', 'Optimized for speed and performance to ensure the best user experience.') :
+                     settings[`homeFeature${num}Desc`] === 'Bank-grade security protocols to protect your data and transactions.' ? t('home.feat2Desc', 'Bank-grade security protocols to protect your data and transactions.') :
+                     settings[`homeFeature${num}Desc`] === 'Fully responsive design that looks perfect on all devices.' ? t('home.feat3Desc', 'Fully responsive design that looks perfect on all devices.') :
+                     settings[`homeFeature${num}Desc`]}
                   </p>
                 </div>
               ))}
@@ -241,13 +253,13 @@ export default function HomePage() {
               <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1557682250-33bd709cbe85?auto=format&fit=crop&q=80')] mix-blend-overlay opacity-20 object-cover"></div>
               <div className="relative z-10">
                 <h2 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tight leading-tight">
-                  {settings.homeCtaTitle}
+                  {settings.homeCtaTitle === 'Ready to start your journey?' ? t('home.ctaTitle', 'Ready to start your journey?') : settings.homeCtaTitle}
                 </h2>
                 <p className="text-xl md:text-2xl text-blue-100 mb-10 max-w-3xl mx-auto font-medium">
-                  {settings.homeCtaSubtitle}
+                  {settings.homeCtaSubtitle === 'Partner with Whiz Technologies to elevate your digital presence and grow online.' ? t('home.ctaSubtitle', 'Partner with Whiz Technologies to elevate your digital presence and grow online.') : settings.homeCtaSubtitle}
                 </p>
                 <Link to={settings.homeCtaBtnLink} className="inline-flex items-center gap-3 px-8 py-4 bg-white text-blue-600 hover:bg-blue-50 font-bold text-lg md:text-xl rounded-full transition-all hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.3)]">
-                  {settings.homeCtaBtnText} <ArrowRight className="w-6 h-6" />
+                  {settings.homeCtaBtnText === 'Get Started Today' ? t('home.ctaBtn', 'Get Started Today') : settings.homeCtaBtnText} <ArrowRight className="w-6 h-6" />
                 </Link>
               </div>
             </div>

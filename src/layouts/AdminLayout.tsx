@@ -1,7 +1,7 @@
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, ShoppingBag, Package, FileText, 
-  Settings, Users, Monitor, LogOut, Menu, X, Tv, Briefcase, LayoutTemplate, Tag, Bell, Check
+  Settings, Users, Monitor, LogOut, Menu, X, Tv, Briefcase, LayoutTemplate, Tag, Bell, Check, MessageSquare
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/auth';
@@ -85,6 +85,7 @@ export default function AdminLayout() {
     { name: 'IPTV', path: '/admin/iptv', icon: Tv },
     { name: 'Blog/CMS', path: '/admin/blog', icon: FileText },
     { name: 'Customers', path: '/admin/customers', icon: Users },
+    { name: 'Messages', path: '/admin/messages', icon: MessageSquare },
     { name: 'Hero Banners', path: '/admin/banners', icon: LayoutTemplate },
     { name: 'Settings', path: '/admin/settings', icon: Settings },
   ];

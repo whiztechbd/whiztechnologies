@@ -1,7 +1,7 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Eye, X, Package, CreditCard, MapPin, CheckCircle2 } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 export default function OrdersManager() {
   const [orders, setOrders] = useState<any[]>([]);

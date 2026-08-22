@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { useTranslation } from 'react-i18next';
+
 interface Banner {
   id: string;
   title: string;
@@ -12,6 +14,7 @@ interface Banner {
 }
 
 export default function HeroSlider() {
+  const { t } = useTranslation();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -60,18 +63,18 @@ export default function HeroSlider() {
         <div className="max-w-7xl mx-auto relative z-10 flex flex-col items-center text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 font-medium text-sm mb-8">
             <span className="flex h-2 w-2 rounded-full bg-blue-500 animate-pulse"></span>
-            Elevating Digital Experiences
+            {t('home.heroBadge', 'Elevating Digital Experiences')}
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tight mb-6 md:mb-8 leading-tight">
-            Transform Your Business With<br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">Next-Gen Software</span>
+            {t('home.heroTitle1', 'Transform Your Business With')}<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">{t('home.heroTitle2', 'Next-Gen Software')}</span>
           </h1>
           <p className="text-lg md:text-2xl text-slate-300 max-w-3xl mb-10 md:mb-12 leading-relaxed">
-            Professional web development, custom software, and robust IT solutions tailored to your unique needs.
+            {t('home.heroSubtitle', 'Professional web development, custom software, and robust IT solutions tailored to your unique needs.')}
           </p>
           <div className="flex flex-col w-full sm:w-auto sm:flex-row gap-4">
             <Link to="/custom-order" className="bg-blue-600 hover:bg-blue-500 text-white font-semibold text-lg px-8 py-4 rounded-xl transition-all shadow-[0_0_40px_rgba(37,99,235,0.3)] flex items-center justify-center gap-2 group">
-              Get a Custom Quote <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              {t('home.getCustomQuote', 'Get a Custom Quote')} <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Link>
           </div>
         </div>

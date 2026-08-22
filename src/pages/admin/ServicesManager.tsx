@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Plus, Edit2, Trash2, X } from 'lucide-react';
@@ -47,12 +48,13 @@ export default function ServicesManager() {
       if (!res.ok) throw new Error(resData.error || 'Failed to save service');
       
       await fetchServices();
+      toast.success('Saved successfully!');
       setIsEditing(false);
       setCurrentService(null);
       reset();
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Failed to save service');
+      toast.error(error.message || 'Failed to save service');
     }
   };
 
@@ -65,9 +67,10 @@ export default function ServicesManager() {
       });
       if (!res.ok) throw new Error('Failed to delete');
       await fetchServices();
+      toast.success('Saved successfully!');
     } catch (error) {
       console.error(error);
-      alert('Failed to delete service');
+      toast.error('Failed to delete service');
     }
   };
 

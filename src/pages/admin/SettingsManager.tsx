@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Save, Settings, Globe, Mail, Phone, MapPin, Upload, Truck, CreditCard, Layout } from 'lucide-react';
@@ -12,9 +13,14 @@ export default function SettingsManager() {
   // Local state for settings form
   const [settings, setSettings] = useState({
     siteName: 'WHIZ TECHNOLOGIES',
+    telegramBotToken: '',
+    telegramChatId: '',
     contactEmail: 'info@whiztechbd.com',
     contactPhone: '+880 1XXX XXXXXX',
     contactAddress: 'Dhaka, Bangladesh',
+    contactPageTitle: 'Get in Touch',
+    contactPageSubtitle: 'We would love to hear from you. Please fill out the form below or contact us using the details provided.',
+    contactGoogleMapsUrl: '',
     facebookUrl: '',
     twitterUrl: '',
     linkedinUrl: '',
@@ -248,6 +254,17 @@ export default function SettingsManager() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">Site Name</label>
               <input
                 type="text"
@@ -259,6 +276,17 @@ export default function SettingsManager() {
               />
             </div>
             
+            <div className="md:col-span-2">
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">Brand Logo URL</label>
               <div className="flex space-x-2">
@@ -393,6 +421,17 @@ export default function SettingsManager() {
                   className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
               </div>
+            <div className="md:col-span-2">
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1">Subtitle</label>
                 <textarea
@@ -475,10 +514,32 @@ export default function SettingsManager() {
                 <label htmlFor="homeCtaEnabled" className="text-sm font-bold text-slate-800">Enable Bottom Call-to-Action (CTA) Section</label>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1">CTA Title</label>
                   <input type="text" name="homeCtaTitle" value={settings.homeCtaTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg" disabled={settings.homeCtaEnabled !== 'true'} />
                 </div>
+            <div className="md:col-span-2">
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1">CTA Subtitle</label>
                   <input type="text" name="homeCtaSubtitle" value={settings.homeCtaSubtitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg" disabled={settings.homeCtaEnabled !== 'true'} />
@@ -663,6 +724,18 @@ export default function SettingsManager() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Title</label>
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle || ""} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
+            </div>
+            <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1">Footer About Text</label>
               <textarea
                 name="footerAbout"
@@ -695,6 +768,17 @@ export default function SettingsManager() {
                 onChange={handleChange}
                 className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               />
+            </div>
+            <div className="md:col-span-2">
+              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
+              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
+              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center">
@@ -737,6 +821,26 @@ export default function SettingsManager() {
                 onChange={handleChange}
                 className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Telegram Notifications */}
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
+          <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
+            <Mail className="w-5 h-5 mr-2 text-slate-500" />
+            Telegram Notifications (Order Alerts)
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Telegram Bot Token</label>
+              <input type="text" name="telegramBotToken" value={settings.telegramBotToken || ""} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g. 123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11" />
+              <p className="text-xs text-slate-500 mt-1">Get this from @BotFather on Telegram.</p>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">Telegram Chat ID</label>
+              <input type="text" name="telegramChatId" value={settings.telegramChatId || ""} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="e.g. -1001234567890" />
+              <p className="text-xs text-slate-500 mt-1">The Chat ID of the user, group, or channel.</p>
             </div>
           </div>
         </div>

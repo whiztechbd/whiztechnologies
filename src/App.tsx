@@ -6,6 +6,7 @@
 import { Routes, Route } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import HomePage from './pages/HomePage';
+import ContactPage from './pages/ContactPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import AdminLayout from './layouts/AdminLayout';
@@ -32,6 +33,7 @@ import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import AccountPage from './pages/AccountPage';
 import OrdersManager from './pages/admin/OrdersManager';
+import ContactMessagesManager from './pages/admin/ContactMessagesManager';
 import ClientsManager from './pages/admin/ClientsManager';
 import ProtectedRoute from './components/ProtectedRoute';
 import { Toaster } from 'react-hot-toast';
@@ -46,6 +48,7 @@ export default function App() {
       {/* Public Routes */}
       <Route path="/" element={<MainLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="contact" element={<ContactPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="account" element={<AccountPage />} />
@@ -75,6 +78,7 @@ export default function App() {
           <Route path="iptv" element={<IptvManager />} />
           <Route path="orders" element={<OrdersManager />} />
           <Route path="customers" element={<CustomersManager />} />
+              <Route path="messages" element={<ContactMessagesManager />} />
           <Route path="clients" element={<ClientsManager />} />
           <Route path="banners" element={<BannersManager />} />
           <Route path="settings" element={<SettingsManager />} />

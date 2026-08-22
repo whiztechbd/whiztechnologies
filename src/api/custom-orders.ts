@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import { db } from "../db/index.js";
 import { customOrders, notifications } from "../db/schema.js";
 import { authenticateToken, requireAdmin, AuthRequest } from "./middleware.js";
+import { sendTelegramNotification } from "./telegram.js";
 import { eq, desc } from "drizzle-orm";
 
 export const customOrdersRouter = Router();
@@ -16,6 +17,10 @@ customOrdersRouter.post("/", async (req: AuthRequest, res: Response) => {
     const newOrder = await db.insert(customOrders).values(data).returning();
 
     // Add Notification
+    // Send Telegram Notification
+    const tgMessage = `🚀 <b>New Custom Project Request!</b>\n\n<b>Name:</b> ${data.customerName}\n<b>Type:</b> ${data.projectType}\n<b>Phone:</b> ${data.phone}\n\n<a href="https://yourwebsite.com/admin/custom-orders">View Details</a>`;
+    await sendTelegramNotification(tgMessage);
+
     await db.insert(notifications).values({
       title: "New Custom Project Request",
       message: `Request for ${data.projectType} from ${data.customerName}`,

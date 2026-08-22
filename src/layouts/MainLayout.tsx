@@ -97,6 +97,7 @@ export default function MainLayout() {
               <Link to="/products" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.products')}</Link>
               <Link to="/iptv" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.iptv')}</Link>
               <Link to="/blog" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.blog')}</Link>
+              <Link to="/contact" className="text-slate-600 hover:text-blue-600 font-medium transition-colors">{t('nav.contact', 'Contact')}</Link>
             </nav>
 
             {/* Desktop Actions */}
@@ -118,7 +119,7 @@ export default function MainLayout() {
                 <User className="h-6 w-6" />
               </Link>
               <Link to="/custom-order" className="bg-blue-600 text-white px-5 py-2.5 rounded-md font-medium hover:bg-blue-700 transition-colors shadow-sm">
-                Get a Quote
+                {t('home.getCustomQuote', 'Get a Quote')}
               </Link>
             </div>
 
@@ -156,10 +157,11 @@ export default function MainLayout() {
             <Link to="/products" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.products')}</Link>
             <Link to="/iptv" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.iptv')}</Link>
             <Link to="/blog" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.blog')}</Link>
+            <Link to="/contact" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.contact', 'Contact')}</Link>
             <Link to="/account" className="block px-3 py-2.5 text-base font-medium text-slate-900 hover:bg-slate-50 rounded-md">{t('nav.myAccount')}</Link>
             <div className="pt-4 px-3">
               <Link to="/custom-order" className="block w-full text-center bg-blue-600 text-white px-4 py-3 rounded-md font-medium shadow-sm">
-                Get a Quote
+                {t('home.getCustomQuote', 'Get a Quote')}
               </Link>
             </div>
           </div>
@@ -239,20 +241,20 @@ export default function MainLayout() {
             <div>
               <h4 className="text-white font-semibold mb-4 tracking-wide">{t('footer.services')}</h4>
               <ul className="space-y-3 text-sm text-slate-400">
-                <li><Link to="/services" className="hover:text-white transition-colors">Website Development</Link></li>
-                <li><Link to="/services" className="hover:text-white transition-colors">Web-Based Software</Link></li>
-                <li><Link to="/services" className="hover:text-white transition-colors">Digital Marketing</Link></li>
-                <li><Link to="/iptv" className="hover:text-white transition-colors">IPTV Subscription</Link></li>
+                <li><Link to="/services" className="hover:text-white transition-colors">{t('home.service1Title', 'Website Development')}</Link></li>
+                <li><Link to="/services" className="hover:text-white transition-colors">{t('home.service2Title', 'Web-Based Software')}</Link></li>
+                <li><Link to="/services" className="hover:text-white transition-colors">{t('home.service3Title', 'Digital Marketing')}</Link></li>
+                <li><Link to="/iptv" className="hover:text-white transition-colors">{t('home.service4Title', 'IPTV Subscription')}</Link></li>
               </ul>
             </div>
             
             <div>
               <h4 className="text-white font-semibold mb-4 tracking-wide">{t('footer.quickLinks')}</h4>
               <ul className="space-y-3 text-sm text-slate-400">
-                <li><Link to="/products" className="hover:text-white transition-colors">Software Shop</Link></li>
-                <li><Link to="/portfolio" className="hover:text-white transition-colors">Our Portfolio</Link></li>
-                <li><Link to="/blog" className="hover:text-white transition-colors">Tech Blog</Link></li>
-                <li><Link to="/custom-order" className="hover:text-white transition-colors">{t('footer.contactUs')}</Link></li>
+                <li><Link to="/products" className="hover:text-white transition-colors">{t('nav.products')}</Link></li>
+                <li><Link to="/portfolio" className="hover:text-white transition-colors">{t('nav.portfolio')}</Link></li>
+                <li><Link to="/blog" className="hover:text-white transition-colors">{t('nav.blog')}</Link></li>
+                <li><Link to="/contact" className="hover:text-white transition-colors">{t('footer.contactUs')}</Link></li>
               </ul>
             </div>
             
@@ -276,7 +278,7 @@ export default function MainLayout() {
           </div>
           
           <div className="mt-12 pt-8 border-t border-slate-800 text-sm text-center text-slate-500">
-            <p>&copy; {new Date().getFullYear()} {settings.siteName}. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} {settings.siteName}. {t('footer.copyright', 'All rights reserved.')}</p>
           </div>
         </div>
       </footer>

@@ -2,6 +2,7 @@ import { Router, Response } from "express";
 import { db } from "../db/index.js";
 import { orders, orderItems, notifications } from "../db/schema.js";
 import { authenticateToken, requireAdmin, AuthRequest } from "./middleware.js";
+import { sendTelegramNotification } from "./telegram.js";
 import { eq, desc } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
 
@@ -41,6 +42,10 @@ ordersRouter.post("/", async (req: AuthRequest, res: Response) => {
     }
 
     // Add Notification
+    // Send Telegram Notification
+    const tgMessage = `📦 <b>New Order Received!</b>\n\n<b>Order ID:</b> #${orderNumber}\n<b>Amount:</b> ৳${totalAmount}\n<b>Payment Method:</b> ${paymentMethod}\n\n<a href="https://yourwebsite.com/admin/orders">View Order Details</a>`;
+    await sendTelegramNotification(tgMessage);
+
     await db.insert(notifications).values({
       title: "New E-commerce Order",
       message: `Order #${orderNumber} placed for ৳${totalAmount}`,

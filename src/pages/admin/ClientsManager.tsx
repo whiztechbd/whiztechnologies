@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Plus, Edit2, Trash2, X, Upload } from 'lucide-react';
@@ -55,7 +56,7 @@ export default function ClientsManager() {
       setValue('logoUrl', data.url);
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Failed to upload logo');
+      toast.error(error.message || 'Failed to upload logo');
     } finally {
       setIsUploading(false);
     }
@@ -79,12 +80,13 @@ export default function ClientsManager() {
       if (!res.ok) throw new Error(resData.error || 'Failed to save client');
       
       await fetchClients();
+      toast.success('Saved successfully!');
       setIsEditing(false);
       setCurrentClient(null);
       reset();
     } catch (error: any) {
       console.error(error);
-      alert(error.message || 'Failed to save client');
+      toast.error(error.message || 'Failed to save client');
     }
   };
 
@@ -97,9 +99,10 @@ export default function ClientsManager() {
       });
       if (!res.ok) throw new Error('Failed to delete');
       await fetchClients();
+      toast.success('Saved successfully!');
     } catch (error) {
       console.error(error);
-      alert('Failed to delete client');
+      toast.error('Failed to delete client');
     }
   };
 
