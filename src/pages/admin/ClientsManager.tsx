@@ -130,7 +130,7 @@ export default function ClientsManager() {
       </div>
 
       {isEditing ? (
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 mb-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 mb-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-xl font-bold">{currentClient ? 'Edit Client' : 'Add New Client'}</h3>
             <button onClick={() => setIsEditing(false)} className="text-slate-500 hover:text-slate-700">
@@ -147,11 +147,11 @@ export default function ClientsManager() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Client Logo (Featured Image)</label>
-                <div className="mt-1 flex items-center space-x-4">
-                  <div className="flex-1">
+                <div className="mt-1 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                  <div className="flex-1 w-full">
                     <input {...register('logoUrl')} type="text" placeholder="/uploads/client_logo.png" className="block w-full px-3 py-2 border border-slate-300 rounded-md" />
                   </div>
-                  <label className="cursor-pointer bg-slate-100 text-slate-700 px-4 py-2 rounded-md border border-slate-300 hover:bg-slate-200 transition-colors flex items-center shrink-0">
+                  <label className="cursor-pointer bg-slate-100 text-slate-700 px-4 py-2 rounded-md border border-slate-300 hover:bg-slate-200 transition-colors flex items-center shrink-0 w-full sm:w-auto justify-center">
                     {isUploading ? (
                       <div className="w-4 h-4 border-2 border-slate-500 border-t-transparent rounded-full animate-spin mr-2"></div>
                     ) : (
@@ -193,48 +193,52 @@ export default function ClientsManager() {
         </div>
       ) : (
         <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-          <table className="min-w-full divide-y divide-slate-200">
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Logo</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Name</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Sort Order</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-slate-200">
-              {clients.map((c) => (
-                <tr key={c.id}>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {c.logoUrl ? (
-                      <img src={c.logoUrl} alt={c.name} className="h-12 w-auto object-contain bg-slate-50 p-1 rounded border border-slate-100" />
-                    ) : (
-                      <span className="text-slate-400 italic">No Logo</span>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-medium text-slate-900">{c.name}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-slate-700">
-                    {c.sortOrder || 0}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                    <button onClick={() => handleEdit(c)} className="text-blue-600 hover:text-blue-900 mr-4">
-                      <Edit2 className="h-4 w-4 inline" />
-                    </button>
-                    <button onClick={() => handleDelete(c.id)} className="text-red-600 hover:text-red-900">
-                      <Trash2 className="h-4 w-4 inline" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {clients.length === 0 && (
+          <div className="overflow-x-auto">
+            <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
+              <thead className="bg-slate-50">
                 <tr>
-                  <td colSpan={4} className="px-6 py-4 text-center text-slate-500">No clients found.</td>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Logo</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Name</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Sort Order</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="bg-white divide-y divide-slate-200">
+                {clients.map((c) => (
+                  <tr key={c.id}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {c.logoUrl ? (
+                        <img src={c.logoUrl} alt={c.name} className="h-12 w-auto object-contain bg-slate-50 p-1 rounded border border-slate-100" />
+                      ) : (
+                        <span className="text-slate-400 italic">No Logo</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="font-medium text-slate-900">{c.name}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-slate-700">
+                      {c.sortOrder || 0}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <button onClick={() => handleEdit(c)} className="text-blue-600 hover:text-blue-900 mr-4">
+                        <Edit2 className="h-4 w-4 inline" />
+                      </button>
+                      <button onClick={() => handleDelete(c.id)} className="text-red-600 hover:text-red-900">
+                        <Trash2 className="h-4 w-4 inline" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {clients.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="px-6 py-4 text-center text-slate-500">No clients found.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          </div>
         </div>
       )}
     </div>

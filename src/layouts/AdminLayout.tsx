@@ -8,7 +8,7 @@ import { useAuthStore } from '../store/auth';
 import ErrorBoundary from '../components/ErrorBoundary';
 
 export default function AdminLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const { user, logout, token } = useAuthStore();
@@ -20,6 +20,26 @@ export default function AdminLayout() {
     const interval = setInterval(fetchNotifications, 60000); // Check every minute
     return () => clearInterval(interval);
   }, [token]);
+
+  // Handle window resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth <= 768) {
+        setIsSidebarOpen(false);
+      } else {
+        setIsSidebarOpen(true);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Close sidebar on mobile after navigation
+  useEffect(() => {
+    if (window.innerWidth <= 768) {
+      setIsSidebarOpen(false);
+    }
+  }, [location]);
 
   const fetchNotifications = async () => {
     try {
@@ -70,16 +90,36 @@ export default function AdminLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 flex">
+    <div className="min-h-screen bg-slate-100 flex overflow-hidden">
+      {/* Mobile Overlay */}
+      <div 
+        className={`fixed inset-0 bg-slate-900/50 z-20 md:hidden transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`} 
+        onClick={() => setIsSidebarOpen(false)}
+      />
+
       {/* Sidebar */}
-      <aside className={`${isSidebarOpen ? 'w-64' : 'w-20'} bg-slate-900 text-white transition-all duration-300 flex flex-col fixed h-full z-20`}>
+      <aside className={`
+        fixed top-0 left-0 h-full bg-slate-900 text-white transition-all duration-300 flex flex-col z-30
+        ${isSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0 md:w-20'}
+      `}>
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
-          {isSidebarOpen && <span className="text-xl font-bold text-white">WHIZ Admin</span>}
-          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-1 hover:bg-slate-800 rounded">
+          <span className={`text-xl font-bold text-white transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 hidden md:block md:opacity-0'}`}>
+            WHIZ Admin
+          </span>
+          <button 
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+            className="p-1 hover:bg-slate-800 rounded hidden md:block"
+          >
             <Menu className="h-6 w-6 text-slate-300" />
           </button>
+          <button 
+            onClick={() => setIsSidebarOpen(false)} 
+            className="p-1 hover:bg-slate-800 rounded md:hidden"
+          >
+            <X className="h-6 w-6 text-slate-300" />
+          </button>
         </div>
-        <nav className="flex-1 overflow-y-auto py-4">
+        <nav className="flex-1 overflow-y-auto py-4 custom-scrollbar">
           <ul className="space-y-1 px-2">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -91,9 +131,12 @@ export default function AdminLayout() {
                     className={`flex items-center px-3 py-3 rounded-md transition-colors ${
                       isActive ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
+                    title={!isSidebarOpen ? item.name : undefined}
                   >
                     <Icon className="h-5 w-5 flex-shrink-0" />
-                    {isSidebarOpen && <span className="ml-3 font-medium">{item.name}</span>}
+                    <span className={`ml-3 font-medium transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100 w-auto' : 'opacity-0 w-0 hidden md:block'}`}>
+                      {item.name}
+                    </span>
                   </Link>
                 </li>
               );
@@ -104,20 +147,31 @@ export default function AdminLayout() {
           <button
             onClick={handleLogout}
             className="flex items-center w-full px-3 py-2 text-slate-300 hover:bg-slate-800 hover:text-white rounded-md transition-colors"
+            title={!isSidebarOpen ? "Logout" : undefined}
           >
             <LogOut className="h-5 w-5 flex-shrink-0" />
-            {isSidebarOpen && <span className="ml-3 font-medium">Logout</span>}
+            <span className={`ml-3 font-medium transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 hidden md:block'}`}>
+              Logout
+            </span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className={`flex-1 transition-all duration-300 ${isSidebarOpen ? 'ml-64' : 'ml-20'}`}>
-        <header className="h-16 bg-white shadow-sm flex items-center justify-between px-8 sticky top-0 z-10">
-          <h2 className="text-xl font-semibold text-slate-800">
-            {navItems.find(item => location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path)))?.name || 'Admin'}
-          </h2>
-          <div className="flex items-center space-x-6 relative">
+      <main className={`flex-1 flex flex-col h-screen overflow-y-auto transition-all duration-300 min-w-0 ${isSidebarOpen ? 'md:ml-64' : 'md:ml-20'}`}>
+        <header className="h-16 bg-white shadow-sm flex items-center justify-between px-4 md:px-8 sticky top-0 z-10 flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <button 
+              className="md:hidden p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg" 
+              onClick={() => setIsSidebarOpen(true)}
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+            <h2 className="text-lg md:text-xl font-semibold text-slate-800 line-clamp-1">
+              {navItems.find(item => location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path)))?.name || 'Admin'}
+            </h2>
+          </div>
+          <div className="flex items-center space-x-3 md:space-x-6 relative">
             
             {/* Notification Bell */}
             <div className="relative">
@@ -135,14 +189,14 @@ export default function AdminLayout() {
 
               {/* Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-xl border border-slate-200 z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-72 md:w-80 bg-white rounded-lg shadow-xl border border-slate-200 z-50 overflow-hidden">
                   <div className="p-3 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
                     <h3 className="font-semibold text-slate-700">Notifications</h3>
                     <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full font-medium">
                       {unreadCount} New
                     </span>
                   </div>
-                  <div className="max-h-96 overflow-y-auto">
+                  <div className="max-h-[60vh] md:max-h-96 overflow-y-auto">
                     {notifications.length > 0 ? (
                       notifications.map(notif => (
                         <div key={notif.id} className={`p-4 border-b border-slate-100 hover:bg-slate-50 transition-colors ${!notif.isRead ? 'bg-blue-50/50' : ''}`}>
@@ -172,12 +226,12 @@ export default function AdminLayout() {
               )}
             </div>
 
-            <span className="text-sm font-medium text-slate-600 border-l pl-6 border-slate-200">
+            <span className="text-sm font-medium text-slate-600 border-l pl-3 md:pl-6 border-slate-200 hidden sm:block">
               Welcome, {user?.name || 'Admin'}
             </span>
           </div>
         </header>
-        <div className="p-8">
+        <div className="p-4 md:p-8 flex-1 overflow-x-hidden">
           <ErrorBoundary fallbackTitle="Admin Section Error">
             <Outlet />
           </ErrorBoundary>

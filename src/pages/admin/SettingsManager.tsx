@@ -208,7 +208,7 @@ export default function SettingsManager() {
       <form onSubmit={handleSubmit} className="space-y-6">
         
         {/* Topbar Settings */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Layout className="w-5 h-5 mr-2 text-slate-500" />
             Top Bar Settings
@@ -240,7 +240,7 @@ export default function SettingsManager() {
         </div>
 
         {/* Website Identity */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Globe className="w-5 h-5 mr-2 text-slate-500" />
             Website Identity
@@ -291,7 +291,7 @@ export default function SettingsManager() {
         </div>
 
         {/* Shipping Settings */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Truck className="w-5 h-5 mr-2 text-slate-500" />
             Shipping Charges
@@ -321,7 +321,7 @@ export default function SettingsManager() {
         </div>
 
         {/* UI & Layout Configuration */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Layout className="w-5 h-5 mr-2 text-slate-500" />
             UI & Layout Configuration
@@ -344,7 +344,7 @@ export default function SettingsManager() {
         </div>
 
         {/* Auth Banner Settings */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Layout className="w-5 h-5 mr-2 text-slate-500" />
             Auth Page Banner Settings
@@ -454,7 +454,7 @@ export default function SettingsManager() {
         </div>
 
         {/* Home Page Dynamic Settings */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Layout className="w-5 h-5 mr-2 text-slate-500" />
             Home Page Content Sections
@@ -557,7 +557,7 @@ export default function SettingsManager() {
         </div>
 
         {/* Payment Methods */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <CreditCard className="w-5 h-5 mr-2 text-slate-500" />
             Payment Methods
@@ -629,7 +629,7 @@ export default function SettingsManager() {
                     {settings.paymentBanglaQrImage && (
                       <img src={settings.paymentBanglaQrImage} alt="QR Preview" className="h-32 w-32 object-contain border border-slate-200 rounded" />
                     )}
-                    <div className="flex-1">
+                    <div className="flex-1 w-full">
                       <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-300 border-dashed rounded-lg cursor-pointer bg-slate-50 hover:bg-slate-100">
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
                           <Upload className="w-8 h-8 mb-2 text-slate-400" />
@@ -655,7 +655,7 @@ export default function SettingsManager() {
           </div>
 
         {/* Footer & Contact Information */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
           <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
             <Mail className="w-5 h-5 mr-2 text-slate-500" />
             Footer & Contact Info

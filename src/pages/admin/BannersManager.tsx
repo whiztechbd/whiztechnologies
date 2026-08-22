@@ -156,7 +156,7 @@ export default function BannersManager() {
           )}
 
           {banners.map((banner, index) => (
-            <div key={banner.id} className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 relative group">
+            <div key={banner.id} className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 relative group">
               <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button
                   type="button"
@@ -187,7 +187,7 @@ export default function BannersManager() {
                           <ImageIcon className="w-6 h-6" />
                         </div>
                       )}
-                      <div className="flex-1">
+                      <div className="flex-1 w-full">
                         <div className="flex gap-2">
                           <input
                             type="text"

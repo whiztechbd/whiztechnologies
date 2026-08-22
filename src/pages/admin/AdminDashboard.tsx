@@ -5,7 +5,7 @@ export default function AdminDashboard() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Stat Cards */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="p-3 bg-blue-100 text-blue-600 rounded-lg">
             <DollarSign className="h-6 w-6" />
           </div>
@@ -15,7 +15,7 @@ export default function AdminDashboard() {
           </div>
         </div>
         
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="p-3 bg-green-100 text-green-600 rounded-lg">
             <ShoppingBag className="h-6 w-6" />
           </div>
@@ -25,7 +25,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="p-3 bg-purple-100 text-purple-600 rounded-lg">
             <Users className="h-6 w-6" />
           </div>
@@ -35,7 +35,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex items-center space-x-4">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center gap-3">
           <div className="p-3 bg-orange-100 text-orange-600 rounded-lg">
             <Activity className="h-6 w-6" />
           </div>

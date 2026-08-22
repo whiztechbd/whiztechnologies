@@ -98,7 +98,7 @@ export default function IptvManager() {
       </div>
 
       {isEditing ? (
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 mb-6">
+        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100 mb-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-xl font-bold">{currentPackage ? 'Edit Package' : 'Add New Package'}</h3>
             <button onClick={() => setIsEditing(false)} className="text-slate-500 hover:text-slate-700">
@@ -148,7 +148,8 @@ export default function IptvManager() {
         </div>
       ) : (
         <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-          <table className="min-w-full divide-y divide-slate-200">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
             <thead className="bg-slate-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Package</th>
@@ -186,6 +187,7 @@ export default function IptvManager() {
               )}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>
