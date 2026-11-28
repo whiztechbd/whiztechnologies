@@ -1,6 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ShoppingCart, Check, Shield, Truck, Phone, Star, Share2, Heart, MessageCircle, Zap } from 'lucide-react';
+import {
+  ShoppingCart,
+  Check,
+  Shield,
+  Truck,
+  Clock,
+  Share2,
+  MessageCircle,
+  Zap,
+  Minus,
+  Plus,
+  Box,
+} from 'lucide-react';
 import { useCartStore } from '../store/cart';
 import Breadcrumb from '../components/Breadcrumb';
 import toast from 'react-hot-toast';
@@ -11,26 +23,30 @@ export default function ProductDetailsPage() {
   const [product, setProduct] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+  const [quantity, setQuantity] = useState(1);
+  const [imageFailed, setImageFailed] = useState(false);
   const [settings, setSettings] = useState<any>({});
-  
-  const addItem = useCartStore(state => state.addItem);
+
+  const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
-    // Fetch product details
+    setIsLoading(true);
+    setError(null);
+    setImageFailed(false);
+    setQuantity(1);
+
     fetch(`/api/shop/products/${slug}`)
       .then(async (res) => {
         if (!res.ok) throw new Error('Product not found');
         return res.json();
       })
-      .then(data => setProduct(data))
-      .catch(err => setError(err.message))
+      .then((data) => setProduct(data))
+      .catch((err) => setError(err.message))
       .finally(() => setIsLoading(false));
 
-    // Fetch settings for WhatsApp number
     fetch('/api/settings')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
-      .then(data => setSettings(data))
+      .then((res) => res.text().then((t) => (t ? JSON.parse(t) : {})))
+      .then((data) => setSettings(data))
       .catch(console.error);
   }, [slug]);
 
@@ -40,12 +56,11 @@ export default function ProductDetailsPage() {
       productId: product.id,
       productName: product.name,
       price: product.salePrice || product.price,
-      quantity: 1,
+      quantity,
       image: product.featuredImage,
-      isDigital: !!product.isDigital
+      isDigital: !!product.isDigital,
     });
-    // Use a custom toast or alert
-    toast.success('Product added to cart successfully!');
+    toast.success(`Added ${quantity} × ${product.name} to cart`);
   };
 
   const handleBuyNow = () => {
@@ -54,26 +69,53 @@ export default function ProductDetailsPage() {
       productId: product.id,
       productName: product.name,
       price: product.salePrice || product.price,
-      quantity: 1,
+      quantity,
       image: product.featuredImage,
-      isDigital: !!product.isDigital
+      isDigital: !!product.isDigital,
     });
     navigate('/checkout');
   };
 
   const handleWhatsAppOrder = () => {
     if (!product) return;
-    const phone = settings.contactPhone?.replace(/[^0-9]/g, '') || '8801XXXXXXXXX'; // Fallback
-    const message = `Hello, I want to order this product:\n\n*Name:* ${product.name}\n*SKU:* ${product.sku || 'N/A'}\n*Price:* ৳${product.salePrice || product.price}\n\nPlease let me know the details.`;
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
+    const phone = settings.contactPhone?.replace(/[^0-9]/g, '') || '8801878044243';
+    const message = `Hello, I want to order this product:\n\n*Name:* ${product.name}\n*SKU:* ${product.sku || 'N/A'}\n*Quantity:* ${quantity}\n*Price:* ৳${Number((product.salePrice || product.price) * quantity).toLocaleString()}\n\nPlease let me know the details.`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product?.name, url: shareUrl });
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Product link copied to clipboard');
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Product link copied to clipboard');
+      } catch {
+        toast.error('Could not copy link');
+      }
+    }
   };
 
   if (isLoading) {
     return (
-      <div className="bg-slate-50 min-h-screen flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-blue-600/20 border-t-blue-600 rounded-full animate-spin"></div>
-          <p className="text-slate-500 font-medium">Loading product details...</p>
+      <div className="bg-slate-50 min-h-screen">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
+            <div className="lg:col-span-7 aspect-[4/3] bg-slate-200/70 rounded-2xl" />
+            <div className="lg:col-span-5 space-y-5">
+              <div className="h-4 w-36 bg-slate-200/70 rounded" />
+              <div className="h-9 w-4/5 bg-slate-200/70 rounded" />
+              <div className="h-10 w-40 bg-slate-200/70 rounded" />
+              <div className="h-24 w-full bg-slate-200/70 rounded" />
+              <div className="h-12 w-full bg-slate-200/70 rounded-xl" />
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -81,194 +123,276 @@ export default function ProductDetailsPage() {
 
   if (error || !product) {
     return (
-      <div className="bg-slate-50 min-h-screen flex flex-col items-center justify-center p-4">
-        <div className="w-24 h-24 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-6">
-          <ShoppingCart className="w-10 h-10" />
+      <div className="bg-slate-50 min-h-[75vh] flex flex-col items-center justify-center p-4">
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-10 max-w-md w-full text-center">
+          <div className="w-16 h-16 bg-slate-100 text-slate-500 rounded-xl flex items-center justify-center mx-auto mb-5">
+            <ShoppingCart className="w-7 h-7" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-950 mb-2">Product Not Found</h2>
+          <p className="text-sm text-slate-500 mb-6">
+            {error || "We couldn't find the product you're looking for."}
+          </p>
+          <Link
+            to="/products"
+            className="inline-flex items-center justify-center px-5 py-2.5 bg-slate-950 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg transition-colors"
+          >
+            Back to Shop
+          </Link>
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">Product Not Found</h2>
-        <p className="text-slate-500 mb-8 text-center max-w-md">{error || "We couldn't find the product you're looking for. It might have been removed or the link is incorrect."}</p>
-        <Link to="/products" className="px-6 py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors">
-          Continue Shopping
-        </Link>
       </div>
     );
   }
 
   const isOutOfStock = product.status === 'out_of_stock';
+  const hasSale = Boolean(product.salePrice && product.salePrice < product.price);
+  const effectivePrice = Number(product.salePrice || product.price || 0);
+  const originalPrice = Number(product.price || 0);
+  const discountPct = hasSale ? Math.round(((originalPrice - effectivePrice) / originalPrice) * 100) : 0;
 
   return (
-    <div className="bg-slate-50 min-h-screen pb-20">
-      <Breadcrumb 
+    <div className="bg-slate-50 min-h-screen pb-28 lg:pb-20">
+      <Breadcrumb
         items={[
           { label: 'Shop', href: '/products' },
-          { label: product.name }
-        ]} 
+          { label: product.name },
+        ]}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-2">
-            
-            {/* Left: Image Gallery (Single Image for now, styled as gallery) */}
-            <div className="p-6 md:p-10 border-b lg:border-b-0 lg:border-r border-slate-100 flex flex-col">
-              <div className="relative aspect-square rounded-2xl bg-slate-50 flex items-center justify-center overflow-hidden mb-6 group">
-                {product.salePrice && (
-                  <div className="absolute top-4 left-4 bg-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-full z-10">
-                    SALE {Math.round(((product.price - product.salePrice) / product.price) * 100)}% OFF
-                  </div>
-                )}
-                {isOutOfStock && (
-                  <div className="absolute top-4 right-4 bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-full z-10">
-                    OUT OF STOCK
-                  </div>
-                )}
-                {product.featuredImage ? (
-                  <img 
-                    src={product.featuredImage} 
-                    alt={product.name} 
-                    className="w-full h-full object-cover mix-blend-multiply group-hover:scale-105 transition-transform duration-500" 
-                  />
-                ) : (
-                  <span className="text-slate-400 text-xl font-medium">No Image Available</span>
-                )}
-                
-                <div className="absolute top-4 right-4 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                  <button className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-slate-500 hover:text-red-500 hover:bg-red-50 shadow-sm transition-colors">
-                    <Heart className="w-5 h-5" />
-                  </button>
-                  <button className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-slate-500 hover:text-blue-500 hover:bg-blue-50 shadow-sm transition-colors">
-                    <Share2 className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-              
-              {/* Feature Highlights */}
-              <div className="grid grid-cols-3 gap-4 mt-auto">
-                <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-xl text-center">
-                  <Shield className="w-6 h-6 text-emerald-500 mb-2" />
-                  <span className="text-xs font-semibold text-slate-700">Secure Payment</span>
-                </div>
-                <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-xl text-center">
-                  <Truck className="w-6 h-6 text-blue-500 mb-2" />
-                  <span className="text-xs font-semibold text-slate-700">Fast Delivery</span>
-                </div>
-                <div className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-xl text-center">
-                  <Star className="w-6 h-6 text-amber-400 mb-2" />
-                  <span className="text-xs font-semibold text-slate-700">Top Quality</span>
-                </div>
-              </div>
-            </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-12">
+        {/* Main Product Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left: Sticky Gallery + Guarantees */}
+          <div className="lg:col-span-7 lg:sticky lg:top-24 space-y-6">
+            <div className="relative aspect-[4/3] rounded-2xl bg-white border border-slate-200/80 overflow-hidden flex items-center justify-center group">
+              {hasSale && !isOutOfStock && (
+                <span className="absolute top-4 left-4 bg-blue-600 text-white text-xs font-semibold tabular-nums px-3 py-1 rounded-md z-10">
+                  Save {discountPct}%
+                </span>
+              )}
+              {isOutOfStock && (
+                <span className="absolute top-4 left-4 bg-slate-950 text-white text-xs font-semibold px-3 py-1 rounded-md z-10">
+                  Out of Stock
+                </span>
+              )}
 
-            {/* Right: Product Info & Actions */}
-            <div className="p-6 md:p-10 flex flex-col">
-              {product.sku && (
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="px-2.5 py-1 bg-slate-100 text-slate-600 text-xs font-bold tracking-wider rounded-md font-mono">
-                    SKU: {product.sku}
-                  </span>
-                  <div className="flex items-center text-amber-400 text-sm">
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current" />
-                    <Star className="w-4 h-4 fill-current text-amber-200" />
-                    <span className="text-slate-500 ml-1 text-xs">(4.0)</span>
-                  </div>
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Share product"
+                className="absolute top-4 right-4 h-9 w-9 bg-white/95 border border-slate-200 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-950 hover:border-slate-300 transition-colors z-10"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+
+              {product.featuredImage && !imageFailed ? (
+                <img
+                  src={product.featuredImage}
+                  alt={product.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setImageFailed(true)}
+                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-slate-400 p-8">
+                  <Box className="w-14 h-14 mb-3" />
+                  <span className="text-sm font-medium text-slate-500">{product.name}</span>
                 </div>
               )}
-              
-              <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4 leading-tight">
-                {product.name}
-              </h1>
-              
-              <div className="flex items-end gap-4 mb-6 pb-6 border-b border-slate-100">
-                <div className="text-4xl font-black text-slate-900">
-                  ৳{product.salePrice ? Number(product.salePrice).toLocaleString() : Number(product.price || 0).toLocaleString()}
-                </div>
-                {product.salePrice && (
-                  <div className="text-xl font-bold text-slate-400 line-through mb-1">
-                    ৳{Number(product.price || 0).toLocaleString()}
-                  </div>
+            </div>
+
+            {/* Clean hairline-separated guarantee row (no nested cards) */}
+            <div className="grid grid-cols-3 divide-x divide-slate-200 bg-white border border-slate-200/80 rounded-2xl py-4">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 px-3 text-center sm:text-left">
+                <Shield className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700">Verified License</span>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 px-3 text-center sm:text-left">
+                {product.isDigital ? (
+                  <Clock className="w-4 h-4 text-blue-600 shrink-0" />
+                ) : (
+                  <Truck className="w-4 h-4 text-blue-600 shrink-0" />
                 )}
+                <span className="text-xs font-semibold text-slate-700">
+                  {product.isDigital ? 'Instant Delivery' : 'Nationwide Delivery'}
+                </span>
               </div>
-
-              <div className="mb-8">
-                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3">Description</h3>
-                <p className="text-slate-600 text-lg leading-relaxed">
-                  {product.shortDescription || 'No short description provided.'}
-                </p>
-              </div>
-
-              <div className="space-y-3 mb-10 bg-blue-50/50 p-5 rounded-2xl border border-blue-100/50">
-                <div className="flex items-start gap-3">
-                  <Check className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 font-medium">Instant Delivery for Digital Goods or Fast Shipping for physical items.</span>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Check className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                  <span className="text-slate-700 font-medium">100% Secure Checkout Process with Multiple Payment Options.</span>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="mt-auto space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <button 
-                    onClick={handleBuyNow}
-                    disabled={isOutOfStock}
-                    className="w-full py-4 px-6 bg-blue-600 text-white font-bold text-lg rounded-xl hover:bg-blue-700 hover:-translate-y-0.5 transition-all disabled:bg-slate-300 disabled:cursor-not-allowed shadow-[0_4px_14px_0_rgba(37,99,235,0.39)] flex items-center justify-center gap-2 group"
-                  >
-                    <Zap className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                    {isOutOfStock ? 'Out of Stock' : 'Buy Now'}
-                  </button>
-                  
-                  <button 
-                    onClick={handleAddToCart}
-                    disabled={isOutOfStock}
-                    className="w-full py-4 px-6 bg-white text-blue-600 border-2 border-blue-100 font-bold text-lg rounded-xl hover:bg-blue-50 hover:border-blue-200 transition-all disabled:text-slate-400 disabled:border-slate-200 disabled:bg-slate-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    <ShoppingCart className="w-5 h-5" />
-                    Add to Cart
-                  </button>
-                </div>
-
-                <button 
-                  onClick={handleWhatsAppOrder}
-                  disabled={isOutOfStock}
-                  className="w-full py-4 px-6 bg-[#25D366] text-white font-bold text-lg rounded-xl hover:bg-[#128C7E] hover:-translate-y-0.5 transition-all disabled:bg-slate-300 disabled:cursor-not-allowed shadow-[0_4px_14px_0_rgba(37,211,102,0.39)] flex items-center justify-center gap-2"
-                >
-                  <MessageCircle className="w-6 h-6" />
-                  Order via WhatsApp
-                </button>
-              </div>
-              
-              {/* Payment Methods small icons */}
-              <div className="mt-8 flex items-center justify-center gap-3 grayscale opacity-60">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-widest mr-2">Guaranteed Safe Checkout</span>
-                {/* Simulated payment icons using CSS/Text since we don't have images ready */}
-                <div className="flex gap-2">
-                  <span className="w-10 h-6 bg-slate-200 rounded text-[8px] font-bold flex items-center justify-center text-slate-600">bKash</span>
-                  <span className="w-10 h-6 bg-slate-200 rounded text-[8px] font-bold flex items-center justify-center text-slate-600">Nagad</span>
-                  <span className="w-10 h-6 bg-slate-200 rounded text-[8px] font-bold flex items-center justify-center text-slate-600">Card</span>
-                </div>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2 px-3 text-center sm:text-left">
+                <Check className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700">Local Payment</span>
               </div>
             </div>
+          </div>
+
+          {/* Right: Contiguous Purchase Module */}
+          <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 lg:sticky lg:top-24">
+            {/* Unboxed Metadata */}
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-3">
+              <span className="font-semibold text-blue-700 uppercase tracking-wider">
+                {product.isDigital ? 'Digital Product' : 'Hardware & Software'}
+              </span>
+              {product.sku && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums text-slate-600">SKU: {product.sku}</span>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span className={isOutOfStock ? 'text-red-600 font-semibold' : 'text-emerald-700 font-semibold'}>
+                {isOutOfStock ? 'Unavailable' : 'In Stock'}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight leading-tight text-balance">
+              {product.name}
+            </h1>
+
+            {/* Price */}
+            <div className="mt-5 pb-6 border-b border-slate-100 flex items-baseline gap-3 tabular-nums">
+              <span className="text-3xl sm:text-4xl font-extrabold text-slate-950">
+                ৳{effectivePrice.toLocaleString()}
+              </span>
+              {hasSale && (
+                <span className="text-lg font-medium text-slate-400 line-through">
+                  ৳{originalPrice.toLocaleString()}
+                </span>
+              )}
+            </div>
+
+            {/* Summary */}
+            <p className="mt-6 text-sm sm:text-base text-slate-600 leading-relaxed">
+              {product.shortDescription || 'Production-ready solution built and supported by Whiz Technologies.'}
+            </p>
+
+            {/* Key Inclusions */}
+            <ul className="mt-6 space-y-2.5 text-sm text-slate-700 pb-6 border-b border-slate-100">
+              <li className="flex items-start gap-2.5">
+                <Check className="h-4 w-4 text-blue-600 mt-0.5 shrink-0" />
+                <span>
+                  {product.isDigital
+                    ? 'Fast activation & onboarding directly after order confirmation.'
+                    : 'Doorstep courier delivery across Dhaka and nationwide.'}
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Check className="h-4 w-4 text-blue-600 mt-0.5 shrink-0" />
+                <span>Dedicated technical support from our Dhaka engineering team.</span>
+              </li>
+            </ul>
+
+            {/* Quantity + Actions */}
+            <div className="mt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Quantity
+                </span>
+                <div className="inline-flex items-center border border-slate-200 rounded-xl bg-slate-50 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    disabled={quantity <= 1 || isOutOfStock}
+                    aria-label="Decrease quantity"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-950 disabled:opacity-40 transition-colors"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="w-10 text-center text-sm font-bold text-slate-950 tabular-nums">
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    disabled={isOutOfStock}
+                    aria-label="Increase quantity"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-950 disabled:opacity-40 transition-colors"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={isOutOfStock}
+                  className="h-12 px-5 bg-slate-950 hover:bg-blue-600 text-white font-semibold text-sm rounded-xl transition-colors disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <Zap className="w-4 h-4" />
+                  {isOutOfStock ? 'Out of Stock' : 'Buy Now'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={isOutOfStock}
+                  className="h-12 px-5 bg-white text-slate-900 border border-slate-300 hover:border-slate-950 font-semibold text-sm rounded-xl transition-colors disabled:text-slate-400 disabled:border-slate-200 disabled:bg-slate-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <ShoppingCart className="w-4 h-4" />
+                  Add to Cart
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleWhatsAppOrder}
+                disabled={isOutOfStock}
+                className="w-full h-11 px-5 bg-emerald-50/70 text-emerald-800 border border-emerald-200 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 font-semibold text-sm rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Order via WhatsApp
+              </button>
+            </div>
+
+            <p className="mt-5 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+              Supports bKash · Nagad · SSLCommerz · Cash on Delivery
+            </p>
           </div>
         </div>
 
-        {/* Full Description Section */}
+        {/* Full Product Details */}
         {product.description && (
-          <div className="mt-12 bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="px-6 md:px-10 py-6 border-b border-slate-100">
-              <h2 className="text-2xl font-extrabold text-slate-900">Product Details</h2>
+          <section className="mt-10 bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+            <div className="px-6 sm:px-8 py-5 border-b border-slate-100">
+              <h2 className="text-lg font-bold text-slate-950">Specifications &amp; Overview</h2>
             </div>
-            <div className="p-6 md:p-10">
-              <div className="prose prose-lg prose-blue max-w-none whitespace-pre-wrap text-slate-600">
+            <div className="p-6 sm:p-8 max-w-3xl">
+              <div className="text-base text-slate-600 leading-relaxed whitespace-pre-wrap">
                 {product.description}
               </div>
             </div>
-          </div>
+          </section>
         )}
+      </div>
+
+      {/* Mobile Sticky Bottom Buy Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 max-w-7xl mx-auto">
+          <div className="tabular-nums">
+            <div className="text-xs text-slate-500">Total ({quantity})</div>
+            <div className="text-lg font-extrabold text-slate-950">
+              ৳{(effectivePrice * quantity).toLocaleString()}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+              aria-label="Add to cart"
+              className="h-11 px-4 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 bg-white disabled:opacity-50"
+            >
+              Add
+            </button>
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={isOutOfStock}
+              className="h-11 px-5 rounded-xl text-sm font-semibold text-white bg-slate-950 hover:bg-blue-600 disabled:bg-slate-300 whitespace-nowrap"
+            >
+              {isOutOfStock ? 'Unavailable' : 'Buy Now'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

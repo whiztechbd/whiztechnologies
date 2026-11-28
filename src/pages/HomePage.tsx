@@ -1,266 +1,494 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Monitor, Code, TrendingUp, Tv, ChevronRight, CheckCircle2, ShoppingBag, ArrowRight } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Code,
+  Monitor,
+  ShieldCheck,
+  ShoppingBag,
+  Smartphone,
+  TrendingUp,
+  Tv,
+  Zap,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import HeroSlider from '../components/HeroSlider';
 
+function ProductCardMedia({
+  src,
+  alt,
+  hasSale,
+}: {
+  src?: string | null;
+  alt: string;
+  hasSale: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className="relative aspect-[4/3] bg-slate-100 flex items-center justify-center overflow-hidden">
+      {hasSale && (
+        <span className="absolute top-3 left-3 bg-slate-950 text-white text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md z-10">
+          Sale
+        </span>
+      )}
+      {src && !failed ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-500"
+        />
+      ) : (
+        <div className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200/70 flex items-center justify-center">
+          <ShoppingBag className="w-10 h-10 text-slate-300" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function HomePage() {
   const { t } = useTranslation();
-  
+
   const [settings, setSettings] = useState<any>({
     homeStatsEnabled: 'true',
-    homeStat1Value: '10K+', homeStat1Label: t('home.stat1', 'Active Stores'),
-    homeStat2Value: '99.9%', homeStat2Label: t('home.stat2', 'Uptime'),
-    homeStat3Value: '24/7', homeStat3Label: t('home.stat3', 'Support'),
-    homeStat4Value: '5M+', homeStat4Label: t('home.stat4', 'Products Sold'),
-    
+    homeStat1Value: '10K+',
+    homeStat1Label: t('home.stat1', 'Active Stores'),
+    homeStat2Value: '99.9%',
+    homeStat2Label: t('home.stat2', 'Uptime'),
+    homeStat3Value: '24/7',
+    homeStat3Label: t('home.stat3', 'Support'),
+    homeStat4Value: '5M+',
+    homeStat4Label: t('home.stat4', 'Products Sold'),
+
     homeCtaEnabled: 'true',
     homeCtaTitle: t('home.ctaTitle', 'Ready to start your journey?'),
-    homeCtaSubtitle: t('home.ctaSubtitle', 'Partner with Whiz Technologies to elevate your digital presence and grow online.'),
+    homeCtaSubtitle: t(
+      'home.ctaSubtitle',
+      'Partner with Whiz Technologies to elevate your digital presence and grow online.'
+    ),
     homeCtaBtnText: t('home.ctaBtn', 'Get Started Today'),
     homeCtaBtnLink: '/register',
-    
+
     homeFeaturesEnabled: 'true',
     homeFeature1Title: t('home.feat1Title', 'Lightning Fast'),
-    homeFeature1Desc: t('home.feat1Desc', 'Optimized for speed and performance to ensure the best user experience.'),
+    homeFeature1Desc: t(
+      'home.feat1Desc',
+      'Optimized for speed and performance to ensure the best user experience.'
+    ),
     homeFeature2Title: t('home.feat2Title', 'Secure Platform'),
-    homeFeature2Desc: t('home.feat2Desc', 'Bank-grade security protocols to protect your data and transactions.'),
+    homeFeature2Desc: t(
+      'home.feat2Desc',
+      'Bank-grade security protocols to protect your data and transactions.'
+    ),
     homeFeature3Title: t('home.feat3Title', 'Mobile Ready'),
-    homeFeature3Desc: t('home.feat3Desc', 'Fully responsive design that looks perfect on all devices.'),
+    homeFeature3Desc: t(
+      'home.feat3Desc',
+      'Fully responsive design that looks perfect on all devices.'
+    ),
   });
 
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
   useEffect(() => {
-    // Fetch Settings
     fetch('/api/settings')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
-      .then(data => {
-        if (Object.keys(data).length > 0) {
+      .then((res) => res.text().then((txt) => (txt ? JSON.parse(txt) : {})))
+      .then((data) => {
+        if (data && Object.keys(data).length > 0) {
           setSettings((prev: any) => ({ ...prev, ...data }));
         }
       })
       .catch(console.error);
 
-    // Fetch some products for "Featured Products" section
     fetch('/api/shop/products')
-      .then(res => res.text().then(t => t ? JSON.parse(t) : {}))
-      .then(data => {
+      .then((res) => res.text().then((txt) => (txt ? JSON.parse(txt) : [])))
+      .then((data) => {
         if (Array.isArray(data)) {
           setFeaturedProducts(data.slice(0, 4));
         }
       })
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => setProductsLoaded(true));
   }, []);
 
+  const serviceCards = [
+    {
+      num: '01.',
+      title: t('home.service1Title'),
+      desc: t('home.service1Desc'),
+      to: '/services/website-development',
+      icon: Monitor,
+    },
+    {
+      num: '02.',
+      title: t('home.service2Title'),
+      desc: t('home.service2Desc'),
+      to: '/services/web-based-software',
+      icon: Code,
+    },
+    {
+      num: '03.',
+      title: t('home.service3Title'),
+      desc: t('home.service3Desc'),
+      to: '/services/digital-marketing',
+      icon: TrendingUp,
+    },
+    {
+      num: '04.',
+      title: t('home.service4Title'),
+      desc: t('home.service4Desc'),
+      to: '/iptv',
+      icon: Tv,
+    },
+  ];
+
+  const featureIcons = [Zap, ShieldCheck, Smartphone];
+
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col bg-slate-50">
       {/* Hero Section */}
       <HeroSlider />
 
-      {/* Stats Section */}
+      {/* Architectural Metric Strip */}
       {settings.homeStatsEnabled === 'true' && (
-        <section className="bg-blue-600 py-12 md:py-16 relative overflow-hidden">
-          <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] mix-blend-overlay"></div>
-          <div className="max-w-7xl mx-auto px-4 relative z-10">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-x divide-blue-500/50">
-              {[1, 2, 3, 4].map(num => (
-                <div key={num} className="flex flex-col justify-center">
-                  <div className="text-4xl md:text-5xl font-black text-white mb-2 tracking-tight">
-                    {settings[`homeStat${num}Value`]}
+        <section className="bg-white border-b border-slate-200/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80">
+              {[1, 2, 3, 4].map((num, idx) => {
+                const rawLabel = settings[`homeStat${num}Label`];
+                const label =
+                  rawLabel === 'Active Stores'
+                    ? t('home.stat1', 'Active Stores')
+                    : rawLabel === 'Uptime'
+                      ? t('home.stat2', 'Uptime')
+                      : rawLabel === 'Support'
+                        ? t('home.stat3', 'Support')
+                        : rawLabel === 'Products Sold'
+                          ? t('home.stat4', 'Products Sold')
+                          : rawLabel;
+
+                return (
+                  <div
+                    key={num}
+                    className={`py-8 sm:py-10 ${
+                      idx === 0 ? 'lg:pr-8' : idx === 3 ? 'lg:pl-8' : 'lg:px-8'
+                    } ${idx % 2 === 1 ? 'pl-6 lg:pl-8 border-l border-slate-200/80 lg:border-l-0' : 'pr-4'}`}
+                  >
+                    <div className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight tabular-nums">
+                      {settings[`homeStat${num}Value`]}
+                    </div>
+                    <div className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      {label}
+                    </div>
                   </div>
-                  <div className="text-blue-200 font-medium tracking-wide uppercase text-sm">
-                    {settings[`homeStat${num}Label`] === 'Active Stores' ? t('home.stat1', 'Active Stores') : 
-                     settings[`homeStat${num}Label`] === 'Uptime' ? t('home.stat2', 'Uptime') : 
-                     settings[`homeStat${num}Label`] === 'Support' ? t('home.stat3', 'Support') : 
-                     settings[`homeStat${num}Label`] === 'Products Sold' ? t('home.stat4', 'Products Sold') : 
-                     settings[`homeStat${num}Label`]}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
       {/* Services Overview */}
-      <section className="py-20 md:py-32 px-4 bg-slate-50 relative">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16 md:mb-20">
-            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-6 tracking-tight">{t('home.ourServices')}</h2>
-            <p className="text-lg md:text-xl text-slate-600 max-w-2xl mx-auto">{t('home.servicesSubtitle')}</p>
+      <section className="py-16 md:py-24 bg-slate-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                Core Capabilities
+              </p>
+              <h2
+                className="font-extrabold text-slate-950 tracking-tight leading-[1.12]"
+                style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+              >
+                {t('home.ourServices')}
+              </h2>
+              <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                {t('home.servicesSubtitle')}
+              </p>
+            </div>
+
+            <Link
+              to="/services"
+              className="h-10 px-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start md:self-auto transition-colors"
+            >
+              <span>All Services</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {/* Service 1 */}
-            <div className="bg-white p-8 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 group border border-slate-100 flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
-              <div className="relative z-10">
-                <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center mb-8 text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors duration-300">
-                  <Monitor className="h-8 w-8" />
-                </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service1Title')}</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service1Desc')}</p>
-                <Link to="/services/website-development" className="inline-flex items-center gap-2 text-blue-600 font-bold hover:text-blue-700 group/link mt-auto">
-                  {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-            </div>
-            
-            {/* Service 2 */}
-            <div className="bg-white p-8 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 group border border-slate-100 flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
-              <div className="relative z-10">
-                <div className="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mb-8 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300">
-                  <Code className="h-8 w-8" />
-                </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service2Title')}</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service2Desc')}</p>
-                <Link to="/services/software" className="inline-flex items-center gap-2 text-indigo-600 font-bold hover:text-indigo-700 group/link mt-auto">
-                  {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-            </div>
 
-            {/* Service 3 */}
-            <div className="bg-white p-8 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 group border border-slate-100 flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
-              <div className="relative z-10">
-                <div className="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center mb-8 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-300">
-                  <TrendingUp className="h-8 w-8" />
-                </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service3Title')}</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service3Desc')}</p>
-                <Link to="/services/marketing" className="inline-flex items-center gap-2 text-emerald-600 font-bold hover:text-emerald-700 group/link mt-auto">
-                  {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {serviceCards.map((service) => {
+              const Icon = service.icon;
+              return (
+                <Link
+                  key={service.num}
+                  to={service.to}
+                  className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 p-6 flex flex-col justify-between group transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-6">
+                      <span className="text-xs font-bold text-slate-400 tabular-nums">
+                        {service.num}
+                      </span>
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-slate-950 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                    </div>
 
-            {/* Service 4 */}
-            <div className="bg-white p-8 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all duration-300 group border border-slate-100 flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-purple-50 rounded-bl-[100px] -z-0 transition-transform group-hover:scale-110"></div>
-              <div className="relative z-10">
-                <div className="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center mb-8 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors duration-300">
-                  <Tv className="h-8 w-8" />
-                </div>
-                <h3 className="text-2xl font-bold text-slate-900 mb-4">{t('home.service4Title')}</h3>
-                <p className="text-slate-600 mb-8 leading-relaxed flex-grow">{t('home.service4Desc')}</p>
-                <Link to="/iptv" className="inline-flex items-center gap-2 text-purple-600 font-bold hover:text-purple-700 group/link mt-auto">
-                  {t('home.learnMore')} <ChevronRight className="h-5 w-5 group-hover/link:translate-x-1 transition-transform" />
+                    <h3 className="text-lg font-bold text-slate-950 group-hover:text-blue-600 transition-colors">
+                      {service.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
+                      {service.desc}
+                    </p>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700 group-hover:text-blue-600 transition-colors">
+                    <span>{t('home.learnMore')}</span>
+                    <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                  </div>
                 </Link>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Featured Products Section */}
-      {featuredProducts.length > 0 && (
-        <section className="py-24 px-4 bg-white relative">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
-              <div>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">{t('home.trendingProducts')}</h2>
-                <p className="text-lg text-slate-500 max-w-xl">{t('home.trendingSubtitle')}</p>
+      {(!productsLoaded || featuredProducts.length > 0) && (
+        <section className="py-16 md:py-24 bg-white border-y border-slate-200/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div className="max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                  Hardware &amp; Digital Catalog
+                </p>
+                <h2
+                  className="font-extrabold text-slate-950 tracking-tight leading-[1.12]"
+                  style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                >
+                  {t('home.trendingProducts')}
+                </h2>
+                <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                  {t('home.trendingSubtitle')}
+                </p>
               </div>
-              <Link to="/products" className="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-full transition-colors flex-shrink-0">
-                {t('home.viewAllProducts')} <ArrowRight className="h-5 w-5" />
+              <Link
+                to="/products"
+                className="h-10 px-4 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 self-start md:self-auto transition-colors"
+              >
+                <span>{t('home.viewAllProducts')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {featuredProducts.map((product) => (
-                <Link key={product.id} to={`/products/${product.slug || product.id}`} className="group flex flex-col bg-white rounded-3xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-blue-100 transition-all duration-300 overflow-hidden">
-                  <div className="relative aspect-[4/3] bg-slate-50 flex items-center justify-center p-6 overflow-hidden">
-                    {product.salePrice && (
-                      <div className="absolute top-4 left-4 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full z-10 shadow-sm">
-                        SALE
-                      </div>
-                    )}
-                    {product.featuredImage ? (
-                      <img src={product.featuredImage} alt={product.name} className="w-full h-full object-cover mix-blend-multiply group-hover:scale-110 transition-transform duration-700" />
-                    ) : (
-                      <ShoppingBag className="w-16 h-16 text-slate-200" />
-                    )}
-                  </div>
-                  <div className="p-6 flex flex-col flex-grow">
-                    <h3 className="font-bold text-slate-900 text-lg mb-2 group-hover:text-blue-600 transition-colors line-clamp-2">{product.name}</h3>
-                    <div className="mt-auto pt-4 flex items-center justify-between">
-                      <div className="flex flex-col">
-                        {product.salePrice ? (
-                          <>
-                            <span className="text-xl font-black text-slate-900">৳{product.salePrice.toLocaleString()}</span>
-                            <span className="text-sm font-semibold text-slate-400 line-through">৳{product.price.toLocaleString()}</span>
-                          </>
-                        ) : (
-                          <span className="text-xl font-black text-slate-900">৳{product.price.toLocaleString()}</span>
-                        )}
-                      </div>
-                      <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors text-slate-400">
-                        <ChevronRight className="w-5 h-5" />
-                      </div>
+
+            {!productsLoaded ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse">
+                {[0, 1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white"
+                  >
+                    <div className="aspect-[4/3] bg-slate-100" />
+                    <div className="p-5 space-y-3">
+                      <div className="h-5 w-3/4 bg-slate-200 rounded" />
+                      <div className="h-5 w-1/3 bg-slate-200 rounded" />
                     </div>
                   </div>
-                </Link>
-              ))}
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {featuredProducts.map((product) => {
+                  const hasSale =
+                    typeof product.salePrice === 'number' &&
+                    product.salePrice > 0 &&
+                    product.salePrice < product.price;
+                  const displayPrice = hasSale ? product.salePrice : product.price;
+
+                  return (
+                    <Link
+                      key={product.id}
+                      to={`/products/${product.slug || product.id}`}
+                      className="group flex flex-col bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 transition-colors overflow-hidden"
+                    >
+                      <ProductCardMedia
+                        src={product.featuredImage}
+                        alt={product.name}
+                        hasSale={Boolean(hasSale)}
+                      />
+                      <div className="p-5 flex flex-col flex-grow">
+                        <h3 className="font-bold text-slate-950 text-base leading-snug group-hover:text-blue-600 transition-colors line-clamp-2">
+                          {product.name}
+                        </h3>
+                        <div className="mt-auto pt-4 border-t border-slate-100 flex items-end justify-between gap-3">
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-lg font-extrabold text-slate-950 tabular-nums">
+                              ৳{Number(displayPrice || 0).toLocaleString()}
+                            </span>
+                            {hasSale && (
+                              <span className="text-xs font-medium text-slate-400 line-through tabular-nums">
+                                ৳{Number(product.price || 0).toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                          <span className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-slate-950 text-slate-700 group-hover:text-white inline-flex items-center justify-center shrink-0 transition-colors">
+                            <ArrowUpRight className="w-4 h-4" />
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Engineering Pillars (Why Choose Us) */}
+      {settings.homeFeaturesEnabled === 'true' && (
+        <section className="py-16 md:py-24 bg-slate-950 text-white border-b border-slate-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+              <div className="lg:col-span-5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-3">
+                  Infrastructure &amp; Standards
+                </p>
+                <h2
+                  className="font-extrabold tracking-tight text-white leading-[1.1]"
+                  style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                >
+                  {t('home.whyChooseUs')}
+                </h2>
+                <p className="mt-4 text-base text-slate-300 leading-relaxed">
+                  {t('home.whyChooseUsSubtitle')}
+                </p>
+                <div className="mt-7">
+                  <Link
+                    to="/portfolio"
+                    className="h-10 px-4 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                  >
+                    <span>Explore Portfolio</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-blue-400" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 divide-y divide-slate-800 border-y border-slate-800">
+                {[1, 2, 3].map((num, idx) => {
+                  const Icon = featureIcons[idx] || Zap;
+                  const rawTitle = settings[`homeFeature${num}Title`];
+                  const rawDesc = settings[`homeFeature${num}Desc`];
+
+                  const title =
+                    rawTitle === 'Lightning Fast'
+                      ? t('home.feat1Title', 'Lightning Fast')
+                      : rawTitle === 'Secure Platform'
+                        ? t('home.feat2Title', 'Secure Platform')
+                        : rawTitle === 'Mobile Ready'
+                          ? t('home.feat3Title', 'Mobile Ready')
+                          : rawTitle;
+
+                  const desc =
+                    rawDesc ===
+                    'Optimized for speed and performance to ensure the best user experience.'
+                      ? t(
+                          'home.feat1Desc',
+                          'Optimized for speed and performance to ensure the best user experience.'
+                        )
+                      : rawDesc ===
+                          'Bank-grade security protocols to protect your data and transactions.'
+                        ? t(
+                            'home.feat2Desc',
+                            'Bank-grade security protocols to protect your data and transactions.'
+                          )
+                        : rawDesc ===
+                            'Fully responsive design that looks perfect on all devices.'
+                          ? t(
+                              'home.feat3Desc',
+                              'Fully responsive design that looks perfect on all devices.'
+                            )
+                          : rawDesc;
+
+                  return (
+                    <div key={num} className="py-6 sm:py-7 flex items-start gap-5">
+                      <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-xs font-bold text-slate-500 tabular-nums">
+                            {String(num).padStart(2, '0')}.
+                          </span>
+                          <h3 className="text-lg font-bold text-white">{title}</h3>
+                        </div>
+                        <p className="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">
+                          {desc}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      {/* Dynamic Features (Why Choose Us) */}
-      {settings.homeFeaturesEnabled === 'true' && (
-        <section className="py-24 px-4 bg-slate-900 text-white relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-          <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-          
-          <div className="max-w-7xl mx-auto relative z-10">
-            <div className="text-center mb-16 md:mb-20">
-              <h2 className="text-3xl md:text-5xl font-extrabold mb-6 tracking-tight text-white">{t('home.whyChooseUs')}</h2>
-              <p className="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto">{t('home.whyChooseUsSubtitle')}</p>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
-              {[1, 2, 3].map(num => (
-                <div key={num} className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 p-8 rounded-3xl hover:bg-slate-800 transition-colors">
-                  <div className="w-14 h-14 bg-blue-500/20 text-blue-400 rounded-2xl flex items-center justify-center mb-6">
-                    <CheckCircle2 className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-2xl font-bold mb-4 text-white">
-                    {settings[`homeFeature${num}Title`] === 'Lightning Fast' ? t('home.feat1Title', 'Lightning Fast') :
-                     settings[`homeFeature${num}Title`] === 'Secure Platform' ? t('home.feat2Title', 'Secure Platform') :
-                     settings[`homeFeature${num}Title`] === 'Mobile Ready' ? t('home.feat3Title', 'Mobile Ready') :
-                     settings[`homeFeature${num}Title`]}
-                  </h3>
-                  <p className="text-slate-400 leading-relaxed text-lg">
-                    {settings[`homeFeature${num}Desc`] === 'Optimized for speed and performance to ensure the best user experience.' ? t('home.feat1Desc', 'Optimized for speed and performance to ensure the best user experience.') :
-                     settings[`homeFeature${num}Desc`] === 'Bank-grade security protocols to protect your data and transactions.' ? t('home.feat2Desc', 'Bank-grade security protocols to protect your data and transactions.') :
-                     settings[`homeFeature${num}Desc`] === 'Fully responsive design that looks perfect on all devices.' ? t('home.feat3Desc', 'Fully responsive design that looks perfect on all devices.') :
-                     settings[`homeFeature${num}Desc`]}
+      {/* Dynamic CTA Band */}
+      {settings.homeCtaEnabled === 'true' && (
+        <section className="py-16 md:py-20 bg-slate-50">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-8 sm:p-12 lg:p-14">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                <div className="max-w-2xl">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                    Start Building
+                  </p>
+                  <h2
+                    className="font-extrabold text-slate-950 tracking-tight leading-[1.12] text-balance"
+                    style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                  >
+                    {settings.homeCtaTitle === 'Ready to start your journey?'
+                      ? t('home.ctaTitle', 'Ready to start your journey?')
+                      : settings.homeCtaTitle}
+                  </h2>
+                  <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                    {settings.homeCtaSubtitle ===
+                    'Partner with Whiz Technologies to elevate your digital presence and grow online.'
+                      ? t(
+                          'home.ctaSubtitle',
+                          'Partner with Whiz Technologies to elevate your digital presence and grow online.'
+                        )
+                      : settings.homeCtaSubtitle}
                   </p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
-      {/* Dynamic CTA Section */}
-      {settings.homeCtaEnabled === 'true' && (
-        <section className="py-24 px-4 bg-white relative">
-          <div className="max-w-5xl mx-auto">
-            <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[3rem] p-12 md:p-20 text-center relative overflow-hidden shadow-2xl shadow-blue-900/20">
-              <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1557682250-33bd709cbe85?auto=format&fit=crop&q=80')] mix-blend-overlay opacity-20 object-cover"></div>
-              <div className="relative z-10">
-                <h2 className="text-4xl md:text-6xl font-black text-white mb-6 tracking-tight leading-tight">
-                  {settings.homeCtaTitle === 'Ready to start your journey?' ? t('home.ctaTitle', 'Ready to start your journey?') : settings.homeCtaTitle}
-                </h2>
-                <p className="text-xl md:text-2xl text-blue-100 mb-10 max-w-3xl mx-auto font-medium">
-                  {settings.homeCtaSubtitle === 'Partner with Whiz Technologies to elevate your digital presence and grow online.' ? t('home.ctaSubtitle', 'Partner with Whiz Technologies to elevate your digital presence and grow online.') : settings.homeCtaSubtitle}
-                </p>
-                <Link to={settings.homeCtaBtnLink} className="inline-flex items-center gap-3 px-8 py-4 bg-white text-blue-600 hover:bg-blue-50 font-bold text-lg md:text-xl rounded-full transition-all hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.3)]">
-                  {settings.homeCtaBtnText === 'Get Started Today' ? t('home.ctaBtn', 'Get Started Today') : settings.homeCtaBtnText} <ArrowRight className="w-6 h-6" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <Link
+                    to={settings.homeCtaBtnLink || '/register'}
+                    className="h-12 px-6 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <span>
+                      {settings.homeCtaBtnText === 'Get Started Today'
+                        ? t('home.ctaBtn', 'Get Started Today')
+                        : settings.homeCtaBtnText}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/contact"
+                    className="h-12 px-6 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-950 text-sm font-semibold inline-flex items-center whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    Contact Team
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
