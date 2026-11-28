@@ -58,6 +58,52 @@ ordersRouter.post("/", async (req: AuthRequest, res: Response) => {
   }
 });
 
+// Public: Track order status safely by orderNumber (no PII exposed)
+ordersRouter.get("/track/:orderNumber", async (req: AuthRequest, res: Response) => {
+  try {
+    const normalized = String(req.params.orderNumber || "")
+      .trim()
+      .replace(/^#/, "")
+      .toUpperCase();
+
+    if (!normalized) {
+      return res.status(400).json({ error: "Order number is required" });
+    }
+
+    const found = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.orderNumber, normalized));
+
+    if (!found.length) {
+      return res.status(404).json({ error: "No order found with that order number" });
+    }
+
+    const order = found[0];
+    const items = await db
+      .select({
+        id: orderItems.id,
+        productName: orderItems.productName,
+        quantity: orderItems.quantity,
+        price: orderItems.price,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id));
+
+    res.json({
+      orderNumber: order.orderNumber,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      paymentMethod: order.paymentMethod,
+      totalAmount: order.totalAmount,
+      createdAt: order.createdAt,
+      items,
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to track order" });
+  }
+});
+
 // Admin: Get all orders
 ordersRouter.get("/", authenticateToken, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {

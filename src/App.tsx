@@ -7,6 +7,8 @@ import { Routes, Route } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import HomePage from './pages/HomePage';
 import ContactPage from './pages/ContactPage';
+import TrackOrderPage from './pages/TrackOrderPage';
+import ProjectEstimatorPage from './pages/ProjectEstimatorPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import AdminLayout from './layouts/AdminLayout';
@@ -49,6 +51,8 @@ export default function App() {
       <Route path="/" element={<MainLayout />}>
         <Route index element={<HomePage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="track-order" element={<TrackOrderPage />} />
+        <Route path="estimator" element={<ProjectEstimatorPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="account" element={<AccountPage />} />

@@ -1,15 +1,37 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCircle2, ArrowRight, Monitor, ShoppingCart, LayoutTemplate, Code, TrendingUp, MoreHorizontal, ArrowLeft, Rocket } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { CheckCircle2, ArrowRight, Monitor, ShoppingCart, LayoutTemplate, Code, TrendingUp, MoreHorizontal, ArrowLeft, Rocket, Calculator } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 
 export default function CustomOrderPage() {
-  const [step, setStep] = useState(1);
+  const location = useLocation();
+  const prefill = (location.state as {
+    projectType?: string;
+    budgetRange?: string;
+    requirements?: string;
+  } | null) || null;
+
+  const [step, setStep] = useState(prefill?.projectType && prefill?.requirements ? 2 : 1);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const { register, handleSubmit, watch, formState: { errors } } = useForm();
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
+    defaultValues: {
+      projectType: prefill?.projectType || '',
+      budgetRange: prefill?.budgetRange || '',
+      requirements: prefill?.requirements || '',
+      customerName: '',
+      customerEmail: '',
+      customerPhone: '',
+    },
+  });
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (prefill?.projectType) setValue('projectType', prefill.projectType);
+    if (prefill?.budgetRange) setValue('budgetRange', prefill.budgetRange);
+    if (prefill?.requirements) setValue('requirements', prefill.requirements);
+  }, [prefill, setValue]);
   
   const projectType = watch('projectType');
 
@@ -120,10 +142,17 @@ export default function CustomOrderPage() {
                 </div>
                 {errors.projectType && <p className="text-red-500 text-sm text-center font-medium animate-pulse">Please select a project type to continue.</p>}
                 
-                <div className="mt-10 pt-8 border-t border-slate-100 flex justify-center">
+                <div className="mt-10 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-4">
                   <button type="button" onClick={() => { if(projectType) setStep(2) }} className="bg-blue-600 text-white px-10 py-4 rounded-xl font-bold text-lg flex items-center gap-2 hover:bg-blue-700 hover:shadow-lg transition-all disabled:opacity-50 disabled:hover:shadow-none disabled:hover:-translate-y-0">
                     {t('customOrder.nextStep')} <ArrowRight className="h-5 w-5" />
                   </button>
+                  <Link
+                    to="/estimator"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-600 px-4 py-3 transition-colors"
+                  >
+                    <Calculator className="w-4 h-4" />
+                    <span>Estimate Project Cost First</span>
+                  </Link>
                 </div>
               </div>
             )}

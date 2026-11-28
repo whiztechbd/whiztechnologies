@@ -12,8 +12,10 @@ import {
   Minus,
   Plus,
   Box,
+  Bookmark,
 } from 'lucide-react';
 import { useCartStore } from '../store/cart';
+import { useWishlistStore } from '../store/wishlist';
 import Breadcrumb from '../components/Breadcrumb';
 import toast from 'react-hot-toast';
 
@@ -28,6 +30,7 @@ export default function ProductDetailsPage() {
   const [settings, setSettings] = useState<any>({});
 
   const addItem = useCartStore((state) => state.addItem);
+  const { savedIds, toggleSaved } = useWishlistStore();
 
   useEffect(() => {
     setIsLoading(true);
@@ -175,14 +178,34 @@ export default function ProductDetailsPage() {
                 </span>
               )}
 
-              <button
-                type="button"
-                onClick={handleShare}
-                aria-label="Share product"
-                className="absolute top-4 right-4 h-9 w-9 bg-white/95 border border-slate-200 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-950 hover:border-slate-300 transition-colors z-10"
-              >
-                <Share2 className="w-4 h-4" />
-              </button>
+              <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const added = toggleSaved(product.id);
+                    toast.success(added ? 'Saved to bookmarks' : 'Removed from saved');
+                  }}
+                  aria-label={savedIds.includes(product.id) ? 'Remove from saved' : 'Save product'}
+                  className={`h-9 w-9 border rounded-lg flex items-center justify-center transition-colors ${
+                    savedIds.includes(product.id)
+                      ? 'bg-slate-950 border-slate-950 text-white'
+                      : 'bg-white/95 border-slate-200 text-slate-600 hover:text-slate-950 hover:border-slate-300'
+                  }`}
+                >
+                  <Bookmark
+                    className="w-4 h-4"
+                    fill={savedIds.includes(product.id) ? 'currentColor' : 'none'}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  aria-label="Share product"
+                  className="h-9 w-9 bg-white/95 border border-slate-200 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-950 hover:border-slate-300 transition-colors"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
+              </div>
 
               {product.featuredImage && !imageFailed ? (
                 <img

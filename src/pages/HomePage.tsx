@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
+  Calculator,
   Code,
   Monitor,
+  PackageCheck,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -121,14 +123,14 @@ export default function HomePage() {
       num: '01.',
       title: t('home.service1Title'),
       desc: t('home.service1Desc'),
-      to: '/services/website-development',
+      to: '/services/ecommerce-saas',
       icon: Monitor,
     },
     {
       num: '02.',
       title: t('home.service2Title'),
       desc: t('home.service2Desc'),
-      to: '/services/web-based-software',
+      to: '/services/enterprise-software',
       icon: Code,
     },
     {
@@ -154,11 +156,45 @@ export default function HomePage() {
       {/* Hero Section */}
       <HeroSlider />
 
+      {/* Mobile Quick-Access Strip */}
+      <section className="md:hidden bg-white border-b border-slate-200/80 px-4 py-3">
+        <div className="grid grid-cols-4 gap-2">
+          <Link
+            to="/services"
+            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+          >
+            <Monitor className="w-4 h-4 text-blue-600" />
+            <span className="text-[11px] font-semibold truncate max-w-full">Services</span>
+          </Link>
+          <Link
+            to="/products"
+            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+          >
+            <ShoppingBag className="w-4 h-4 text-blue-600" />
+            <span className="text-[11px] font-semibold truncate max-w-full">Shop</span>
+          </Link>
+          <Link
+            to="/estimator"
+            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+          >
+            <Calculator className="w-4 h-4 text-blue-600" />
+            <span className="text-[11px] font-semibold truncate max-w-full">Estimate</span>
+          </Link>
+          <Link
+            to="/track-order"
+            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+          >
+            <PackageCheck className="w-4 h-4 text-blue-600" />
+            <span className="text-[11px] font-semibold truncate max-w-full">Track</span>
+          </Link>
+        </div>
+      </section>
+
       {/* Architectural Metric Strip */}
       {settings.homeStatsEnabled === 'true' && (
         <section className="bg-white border-b border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80">
+            <div className="grid grid-cols-2 lg:grid-cols-4">
               {[1, 2, 3, 4].map((num, idx) => {
                 const rawLabel = settings[`homeStat${num}Label`];
                 const label =
@@ -175,14 +211,16 @@ export default function HomePage() {
                 return (
                   <div
                     key={num}
-                    className={`py-8 sm:py-10 ${
-                      idx === 0 ? 'lg:pr-8' : idx === 3 ? 'lg:pl-8' : 'lg:px-8'
-                    } ${idx % 2 === 1 ? 'pl-6 lg:pl-8 border-l border-slate-200/80 lg:border-l-0' : 'pr-4'}`}
+                    className={`py-5 sm:py-8 lg:py-10 ${
+                      idx < 2 ? 'border-b lg:border-b-0 border-slate-200/80' : ''
+                    } ${idx % 2 === 0 ? 'border-r border-slate-200/80 pr-4' : 'pl-5 sm:pl-6 lg:pr-6'} ${
+                      idx === 1 ? 'lg:border-r lg:border-slate-200/80' : ''
+                    } ${idx === 2 ? 'lg:pl-8' : ''} ${idx === 3 ? 'lg:pl-8' : ''}`}
                   >
-                    <div className="text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight tabular-nums">
+                    <div className="text-2xl sm:text-4xl font-extrabold text-slate-950 tracking-tight tabular-nums">
                       {settings[`homeStat${num}Value`]}
                     </div>
-                    <div className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <div className="mt-1 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500">
                       {label}
                     </div>
                   </div>
@@ -193,64 +231,64 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* Services Overview */}
-      <section className="py-16 md:py-24 bg-slate-50">
+      {/* Services Overview (2 Columns on Mobile, 4 on Desktop) */}
+      <section className="py-10 sm:py-16 md:py-24 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex items-end justify-between gap-4 mb-7 sm:mb-12">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1.5 sm:mb-2">
                 Core Capabilities
               </p>
               <h2
                 className="font-extrabold text-slate-950 tracking-tight leading-[1.12]"
-                style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                style={{ fontSize: 'clamp(1.5rem, 3vw, 2.5rem)' }}
               >
                 {t('home.ourServices')}
               </h2>
-              <p className="mt-3 text-base text-slate-600 leading-relaxed">
+              <p className="mt-2 sm:mt-3 text-xs sm:text-base text-slate-600 leading-relaxed hidden sm:block">
                 {t('home.servicesSubtitle')}
               </p>
             </div>
 
             <Link
               to="/services"
-              className="h-10 px-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start md:self-auto transition-colors"
+              className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <span>All Services</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
             {serviceCards.map((service) => {
               const Icon = service.icon;
               return (
                 <Link
                   key={service.num}
                   to={service.to}
-                  className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 p-6 flex flex-col justify-between group transition-colors"
+                  className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 hover:border-slate-300 p-4 sm:p-6 flex flex-col justify-between group transition-colors"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-3 mb-6">
-                      <span className="text-xs font-bold text-slate-400 tabular-nums">
+                    <div className="flex items-center justify-between gap-2 sm:gap-3 mb-3.5 sm:mb-6">
+                      <span className="text-[11px] sm:text-xs font-bold text-slate-400 tabular-nums">
                         {service.num}
                       </span>
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-slate-950 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
-                        <Icon className="w-5 h-5" />
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-slate-100 group-hover:bg-slate-950 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                     </div>
 
-                    <h3 className="text-lg font-bold text-slate-950 group-hover:text-blue-600 transition-colors">
+                    <h3 className="text-sm sm:text-lg font-bold text-slate-950 group-hover:text-blue-600 transition-colors leading-snug">
                       {service.title}
                     </h3>
-                    <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
+                    <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3 sm:line-clamp-none">
                       {service.desc}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700 group-hover:text-blue-600 transition-colors">
+                  <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs font-semibold text-slate-700 group-hover:text-blue-600 transition-colors">
                     <span>{t('home.learnMore')}</span>
-                    <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
                   </div>
                 </Link>
               );
@@ -261,49 +299,50 @@ export default function HomePage() {
 
       {/* Featured Products Section */}
       {(!productsLoaded || featuredProducts.length > 0) && (
-        <section className="py-16 md:py-24 bg-white border-y border-slate-200/80">
+        <section className="py-10 sm:py-16 md:py-24 bg-white border-y border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div className="flex items-end justify-between gap-4 mb-7 sm:mb-12">
               <div className="max-w-2xl">
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1.5 sm:mb-2">
                   Hardware &amp; Digital Catalog
                 </p>
                 <h2
                   className="font-extrabold text-slate-950 tracking-tight leading-[1.12]"
-                  style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                  style={{ fontSize: 'clamp(1.5rem, 3vw, 2.5rem)' }}
                 >
                   {t('home.trendingProducts')}
                 </h2>
-                <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                <p className="mt-2 sm:mt-3 text-xs sm:text-base text-slate-600 leading-relaxed hidden sm:block">
                   {t('home.trendingSubtitle')}
                 </p>
               </div>
               <Link
                 to="/products"
-                className="h-10 px-4 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 self-start md:self-auto transition-colors"
+                className="h-9 sm:h-10 px-3 sm:px-4 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 transition-colors"
               >
-                <span>{t('home.viewAllProducts')}</span>
+                <span className="sm:hidden">View All</span>
+                <span className="hidden sm:inline">{t('home.viewAllProducts')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
             {!productsLoaded ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6 animate-pulse">
                 {[0, 1, 2, 3].map((item) => (
                   <div
                     key={item}
-                    className="rounded-2xl border border-slate-200/80 overflow-hidden bg-white"
+                    className="rounded-xl sm:rounded-2xl border border-slate-200/80 overflow-hidden bg-white"
                   >
                     <div className="aspect-[4/3] bg-slate-100" />
-                    <div className="p-5 space-y-3">
-                      <div className="h-5 w-3/4 bg-slate-200 rounded" />
-                      <div className="h-5 w-1/3 bg-slate-200 rounded" />
+                    <div className="p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
+                      <div className="h-4 sm:h-5 w-3/4 bg-slate-200 rounded" />
+                      <div className="h-4 sm:h-5 w-1/3 bg-slate-200 rounded" />
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
                 {featuredProducts.map((product) => {
                   const hasSale =
                     typeof product.salePrice === 'number' &&
@@ -315,30 +354,30 @@ export default function HomePage() {
                     <Link
                       key={product.id}
                       to={`/products/${product.slug || product.id}`}
-                      className="group flex flex-col bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 transition-colors overflow-hidden"
+                      className="group flex flex-col bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 hover:border-slate-300 transition-colors overflow-hidden"
                     >
                       <ProductCardMedia
                         src={product.featuredImage}
                         alt={product.name}
                         hasSale={Boolean(hasSale)}
                       />
-                      <div className="p-5 flex flex-col flex-grow">
-                        <h3 className="font-bold text-slate-950 text-base leading-snug group-hover:text-blue-600 transition-colors line-clamp-2">
+                      <div className="p-3.5 sm:p-5 flex flex-col flex-grow">
+                        <h3 className="font-bold text-slate-950 text-sm sm:text-base leading-snug group-hover:text-blue-600 transition-colors line-clamp-2">
                           {product.name}
                         </h3>
-                        <div className="mt-auto pt-4 border-t border-slate-100 flex items-end justify-between gap-3">
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-lg font-extrabold text-slate-950 tabular-nums">
+                        <div className="mt-auto pt-3 sm:pt-4 border-t border-slate-100 flex items-end justify-between gap-2 sm:gap-3">
+                          <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                            <span className="text-base sm:text-lg font-extrabold text-slate-950 tabular-nums">
                               ৳{Number(displayPrice || 0).toLocaleString()}
                             </span>
                             {hasSale && (
-                              <span className="text-xs font-medium text-slate-400 line-through tabular-nums">
+                              <span className="text-[11px] sm:text-xs font-medium text-slate-400 line-through tabular-nums">
                                 ৳{Number(product.price || 0).toLocaleString()}
                               </span>
                             )}
                           </div>
-                          <span className="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-slate-950 text-slate-700 group-hover:text-white inline-flex items-center justify-center shrink-0 transition-colors">
-                            <ArrowUpRight className="w-4 h-4" />
+                          <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-100 group-hover:bg-slate-950 text-slate-700 group-hover:text-white inline-flex items-center justify-center shrink-0 transition-colors">
+                            <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </span>
                         </div>
                       </div>
@@ -353,23 +392,23 @@ export default function HomePage() {
 
       {/* Engineering Pillars (Why Choose Us) */}
       {settings.homeFeaturesEnabled === 'true' && (
-        <section className="py-16 md:py-24 bg-slate-950 text-white border-b border-slate-800">
+        <section className="py-12 sm:py-16 md:py-24 bg-slate-950 text-white border-b border-slate-800">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-start">
               <div className="lg:col-span-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-3">
+                <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-blue-400 mb-2 sm:mb-3">
                   Infrastructure &amp; Standards
                 </p>
                 <h2
                   className="font-extrabold tracking-tight text-white leading-[1.1]"
-                  style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                  style={{ fontSize: 'clamp(1.5rem, 3vw, 2.5rem)' }}
                 >
                   {t('home.whyChooseUs')}
                 </h2>
-                <p className="mt-4 text-base text-slate-300 leading-relaxed">
+                <p className="mt-3 sm:mt-4 text-sm sm:text-base text-slate-300 leading-relaxed">
                   {t('home.whyChooseUsSubtitle')}
                 </p>
-                <div className="mt-7">
+                <div className="mt-5 sm:mt-7">
                   <Link
                     to="/portfolio"
                     className="h-10 px-4 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
@@ -417,18 +456,18 @@ export default function HomePage() {
                           : rawDesc;
 
                   return (
-                    <div key={num} className="py-6 sm:py-7 flex items-start gap-5">
-                      <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                        <Icon className="w-5 h-5" />
+                    <div key={num} className="py-5 sm:py-7 flex items-start gap-3.5 sm:gap-5">
+                      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-900 border border-slate-800 text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-slate-500 tabular-nums">
                             {String(num).padStart(2, '0')}.
                           </span>
-                          <h3 className="text-lg font-bold text-white">{title}</h3>
+                          <h3 className="text-base sm:text-lg font-bold text-white">{title}</h3>
                         </div>
-                        <p className="mt-2 text-sm sm:text-base text-slate-400 leading-relaxed">
+                        <p className="mt-1.5 sm:mt-2 text-xs sm:text-base text-slate-400 leading-relaxed">
                           {desc}
                         </p>
                       </div>
@@ -443,23 +482,23 @@ export default function HomePage() {
 
       {/* Dynamic CTA Band */}
       {settings.homeCtaEnabled === 'true' && (
-        <section className="py-16 md:py-20 bg-slate-50">
+        <section className="py-10 sm:py-16 md:py-20 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-white rounded-2xl border border-slate-200/80 p-8 sm:p-12 lg:p-14">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-10 lg:p-14">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
                 <div className="max-w-2xl">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+                  <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-blue-600 mb-1.5 sm:mb-2">
                     Start Building
                   </p>
                   <h2
                     className="font-extrabold text-slate-950 tracking-tight leading-[1.12] text-balance"
-                    style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
+                    style={{ fontSize: 'clamp(1.5rem, 3vw, 2.5rem)' }}
                   >
                     {settings.homeCtaTitle === 'Ready to start your journey?'
                       ? t('home.ctaTitle', 'Ready to start your journey?')
                       : settings.homeCtaTitle}
                   </h2>
-                  <p className="mt-3 text-base text-slate-600 leading-relaxed">
+                  <p className="mt-2.5 sm:mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
                     {settings.homeCtaSubtitle ===
                     'Partner with Whiz Technologies to elevate your digital presence and grow online.'
                       ? t(
@@ -470,10 +509,10 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
                   <Link
                     to={settings.homeCtaBtnLink || '/register'}
-                    className="h-12 px-6 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+                    className="h-11 sm:h-12 px-5 sm:px-6 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-colors"
                   >
                     <span>
                       {settings.homeCtaBtnText === 'Get Started Today'
@@ -483,10 +522,10 @@ export default function HomePage() {
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
-                    to="/contact"
-                    className="h-12 px-6 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-950 text-sm font-semibold inline-flex items-center whitespace-nowrap shrink-0 transition-colors"
+                    to="/estimator"
+                    className="h-11 sm:h-12 px-5 sm:px-6 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-950 text-xs sm:text-sm font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
                   >
-                    Contact Team
+                    Estimate Project Cost
                   </Link>
                 </div>
               </div>

@@ -138,16 +138,16 @@ export default function CheckoutPage() {
 
             <div className="mt-7 flex flex-col sm:flex-row gap-3">
               <Link
-                to="/account"
+                to={`/track-order?order=${encodeURIComponent(confirmedOrder.orderNumber)}`}
                 className="flex-1 h-11 bg-slate-950 hover:bg-blue-600 text-white rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
-                View My Orders <ArrowRight className="w-4 h-4" />
+                Track Order Status <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/products"
+                to="/account"
                 className="flex-1 h-11 border border-slate-300 hover:border-slate-950 text-slate-900 rounded-xl text-sm font-semibold inline-flex items-center justify-center transition-colors"
               >
-                Continue Shopping
+                View My Orders
               </Link>
             </div>
           </div>
@@ -188,6 +188,23 @@ export default function CheckoutPage() {
 
       const result = await res.text().then((t) => (t ? JSON.parse(t) : {}));
       const snapshotItems = [...items];
+      try {
+        const existingRaw = localStorage.getItem('whiz_recent_orders');
+        const existing = existingRaw ? JSON.parse(existingRaw) : [];
+        const updated = [
+          {
+            orderNumber: result.order.orderNumber,
+            totalAmount: grandTotal,
+            createdAt: new Date().toISOString(),
+          },
+          ...(Array.isArray(existing)
+            ? existing.filter((o: any) => o.orderNumber !== result.order.orderNumber)
+            : []),
+        ].slice(0, 5);
+        localStorage.setItem('whiz_recent_orders', JSON.stringify(updated));
+      } catch {
+        // Ignore storage quota errors
+      }
       clearCart();
       toast.success(`Order #${result.order.orderNumber} placed`);
       setConfirmedOrder({

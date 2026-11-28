@@ -28,8 +28,8 @@ const CAPABILITY_TABS = [
     title: 'Multi-Tenant Storefront & Checkout',
     description:
       'Launch high-converting online stores pre-configured for bKash, Nagad, SSLCommerz, and local courier tracking.',
-    href: '/services/website-development',
-    cta: 'Explore Web Development',
+    href: '/services/ecommerce-saas',
+    cta: 'Explore E-Commerce SaaS',
     icon: Monitor,
     highlights: [
       { label: 'Payment Gateways', value: 'bKash · Nagad · Cards' },
@@ -43,7 +43,7 @@ const CAPABILITY_TABS = [
     title: 'POS, Inventory & Business Systems',
     description:
       'Bespoke web applications, billing systems, and admin portals engineered around your operational workflows.',
-    href: '/services/web-based-software',
+    href: '/services/enterprise-software',
     cta: 'Explore Custom Software',
     icon: Code,
     highlights: [
@@ -116,17 +116,17 @@ export default function HeroSlider() {
   if (banners.length === 0) {
     return (
       <section className="bg-slate-950 text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14 md:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-12 items-center">
             {/* Editorial Headline & Primary Actions */}
             <div className="lg:col-span-7">
-              <p className="text-xs font-semibold tracking-wider text-blue-400 uppercase mb-4">
+              <p className="text-[11px] sm:text-xs font-semibold tracking-wider text-blue-400 uppercase mb-3 sm:mb-4">
                 {t('home.heroBadge', 'Whiz Technologies · Dhaka')}
               </p>
 
               <h1
                 className="font-extrabold tracking-tight text-white leading-[1.08] text-balance"
-                style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.75rem)' }}
+                style={{ fontSize: 'clamp(1.875rem, 4.4vw, 3.75rem)' }}
               >
                 {t('home.heroTitle1', 'Transform Your Business With')}{' '}
                 <span className="text-blue-400">
@@ -134,54 +134,63 @@ export default function HeroSlider() {
                 </span>
               </h1>
 
-              <p className="mt-5 text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+              <p className="mt-3.5 sm:mt-5 text-sm sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
                 {t(
                   'home.heroSubtitle',
                   'Professional website development, custom software, and digital marketing tailored for modern businesses in Bangladesh and worldwide.'
                 )}
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3.5">
                 <Link
                   to="/custom-order"
-                  className="h-12 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+                  className="h-11 sm:h-12 px-4 sm:px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <span>{t('home.getCustomQuote', 'Get a Custom Quote')}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 </Link>
                 <Link
                   to="/services"
-                  className="h-12 px-6 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-100 text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+                  className="h-11 sm:h-12 px-4 sm:px-6 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-100 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <span>{t('home.exploreServices', 'Explore Services')}</span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-400" />
+                  <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
                 </Link>
               </div>
 
               {/* Clean Quick-Nav Shortcuts */}
-              <div className="mt-10 pt-7 border-t border-slate-800/90 grid grid-cols-3 gap-4 max-w-xl">
-                <Link to="/services" className="group">
-                  <div className="text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors">
+              <div className="mt-7 sm:mt-10 pt-5 sm:pt-7 border-t border-slate-800/90 grid grid-cols-3 gap-2 sm:gap-4 max-w-xl">
+                <Link
+                  to="/services"
+                  className="group p-2.5 sm:p-0 rounded-xl bg-slate-900/70 sm:bg-transparent border border-slate-800/80 sm:border-0"
+                >
+                  <div className="text-[11px] sm:text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors">
                     Engineering
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold text-white">
-                    Web &amp; SaaS Builds
+                  <div className="mt-0.5 text-xs sm:text-sm font-semibold text-white truncate">
+                    Web &amp; SaaS
                   </div>
                 </Link>
-                <Link to="/products" className="group">
-                  <div className="text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors">
+                <Link
+                  to="/products"
+                  className="group p-2.5 sm:p-0 rounded-xl bg-slate-900/70 sm:bg-transparent border border-slate-800/80 sm:border-0"
+                >
+                  <div className="text-[11px] sm:text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors">
                     Catalog
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold text-white">
-                    Hardware &amp; POS
+                  <div className="mt-0.5 text-xs sm:text-sm font-semibold text-white truncate">
+                    POS &amp; Plans
                   </div>
                 </Link>
-                <Link to="/iptv" className="group">
-                  <div className="text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors flex items-center gap-1">
-                    <Tv className="w-3 h-3" /> Streaming
+                <Link
+                  to="/iptv"
+                  className="group p-2.5 sm:p-0 rounded-xl bg-slate-900/70 sm:bg-transparent border border-slate-800/80 sm:border-0"
+                >
+                  <div className="text-[11px] sm:text-xs font-medium text-slate-400 group-hover:text-blue-400 transition-colors flex items-center gap-1">
+                    <Tv className="w-3 h-3 shrink-0" /> Streaming
                   </div>
-                  <div className="mt-0.5 text-sm font-semibold text-white">
-                    IPTV Packages
+                  <div className="mt-0.5 text-xs sm:text-sm font-semibold text-white truncate">
+                    IPTV Plans
                   </div>
                 </Link>
               </div>
@@ -260,97 +269,122 @@ export default function HeroSlider() {
     );
   }
 
-  return (
-    <section className="relative w-full h-[520px] md:h-[600px] lg:h-[640px] bg-slate-950 overflow-hidden border-b border-slate-800">
-      {banners.map((banner, index) => (
-        <div
-          key={banner.id}
-          className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-            index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-          }`}
-        >
-          {banner.imageUrl ? (
-            <div className="absolute inset-0">
-              <img
-                src={banner.imageUrl}
-                alt={banner.title}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/35" />
-            </div>
-          ) : (
-            <div className="absolute inset-0 bg-slate-950" />
-          )}
+  const currentBanner = banners[currentSlide] || banners[0];
 
-          <div className="relative z-20 h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-3 tabular-nums">
-                {String(index + 1).padStart(2, '0')} / {String(banners.length).padStart(2, '0')}
-              </p>
-              <h1
-                className="font-extrabold tracking-tight mb-4 leading-[1.08] text-white text-balance"
-                style={{ fontSize: 'clamp(2.25rem, 4.5vw, 3.75rem)' }}
-              >
-                {banner.title}
-              </h1>
-              {banner.subtitle && (
-                <p className="text-base sm:text-lg text-slate-200 max-w-xl mb-8 leading-relaxed">
-                  {banner.subtitle}
-                </p>
+  return (
+    <section className="bg-slate-950 text-white border-b border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 md:py-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 items-center">
+          {/* Left Editorial Content */}
+          <div className="lg:col-span-6">
+            <div className="flex items-center gap-2.5 mb-3 sm:mb-4">
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-blue-400">
+                Whiz Technologies · Dhaka
+              </span>
+              {banners.length > 1 && (
+                <>
+                  <span className="text-slate-700">·</span>
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-400 tabular-nums">
+                    {String(currentSlide + 1).padStart(2, '0')} /{' '}
+                    {String(banners.length).padStart(2, '0')}
+                  </span>
+                </>
               )}
-              {banner.buttonText && (
+            </div>
+
+            <h1
+              className="font-extrabold tracking-tight text-white leading-[1.08] text-balance"
+              style={{ fontSize: 'clamp(1.875rem, 4.2vw, 3.5rem)' }}
+            >
+              {currentBanner.title}
+            </h1>
+
+            {currentBanner.subtitle && (
+              <p className="mt-3.5 sm:mt-5 text-sm sm:text-lg text-slate-300 max-w-xl leading-relaxed">
+                {currentBanner.subtitle}
+              </p>
+            )}
+
+            <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3.5">
+              {currentBanner.buttonText && (
                 <Link
-                  to={banner.buttonLink || '/'}
-                  className="h-12 px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap transition-colors"
+                  to={currentBanner.buttonLink || '/custom-order'}
+                  className="h-11 sm:h-12 px-4 sm:px-6 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <span>{banner.buttonText}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span className="truncate">{currentBanner.buttonText}</span>
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 </Link>
               )}
+              <Link
+                to="/services"
+                className="h-11 sm:h-12 px-4 sm:px-6 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-100 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <span>{t('home.exploreServices', 'Explore Services')}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 shrink-0" />
+              </Link>
+            </div>
+
+            {banners.length > 1 && (
+              <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-800/90 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  {banners.map((banner, index) => (
+                    <button
+                      key={banner.id || index}
+                      type="button"
+                      onClick={() => setCurrentSlide(index)}
+                      className={`h-1.5 rounded-sm transition-all duration-300 ${
+                        index === currentSlide
+                          ? 'w-8 bg-blue-500'
+                          : 'w-3 bg-slate-700 hover:bg-slate-500'
+                      }`}
+                      aria-label={`Go to slide ${index + 1}`}
+                    />
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={prevSlide}
+                    aria-label="Previous slide"
+                    className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-200 inline-flex items-center justify-center transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextSlide}
+                    aria-label="Next slide"
+                    className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-200 inline-flex items-center justify-center transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Framed Showcase Visual */}
+          <div className="lg:col-span-6">
+            <div className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-slate-800 bg-slate-900 aspect-[16/9] sm:aspect-[16/10]">
+              {currentBanner.imageUrl ? (
+                <img
+                  key={currentBanner.id || currentSlide}
+                  src={currentBanner.imageUrl}
+                  alt={currentBanner.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <div className="w-full h-full bg-slate-900 flex items-center justify-center">
+                  <Monitor className="w-12 h-12 text-blue-400" />
+                </div>
+              )}
+              <div className="absolute inset-x-0 bottom-0 h-16 sm:h-20 bg-gradient-to-t from-slate-950/70 to-transparent pointer-events-none" />
             </div>
           </div>
         </div>
-      ))}
-
-      {banners.length > 1 && (
-        <>
-          <div className="absolute bottom-6 right-6 z-30 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={prevSlide}
-              aria-label="Previous slide"
-              className="w-10 h-10 rounded-xl bg-slate-950/70 hover:bg-slate-950 text-white border border-white/15 inline-flex items-center justify-center transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={nextSlide}
-              aria-label="Next slide"
-              className="w-10 h-10 rounded-xl bg-slate-950/70 hover:bg-slate-950 text-white border border-white/15 inline-flex items-center justify-center transition-colors"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="absolute bottom-7 left-4 sm:left-8 z-30 flex items-center gap-2 max-w-7xl">
-            {banners.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => setCurrentSlide(index)}
-                className={`h-1.5 rounded-sm transition-all duration-300 ${
-                  index === currentSlide
-                    ? 'w-8 bg-blue-500'
-                    : 'w-3 bg-white/40 hover:bg-white/75'
-                }`}
-                aria-label={`Go to slide ${index + 1}`}
-              />
-            ))}
-          </div>
-        </>
-      )}
+      </div>
     </section>
   );
 }

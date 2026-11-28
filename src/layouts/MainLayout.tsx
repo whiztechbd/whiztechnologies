@@ -1,13 +1,16 @@
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Menu, X, ShoppingCart, User, Globe, Mail, Phone, MapPin } from 'lucide-react';
+import { Menu, X, ShoppingCart, User, Globe, Mail, Phone, MapPin, Search } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useCartStore } from '../store/cart';
 import { useTranslation } from 'react-i18next';
 import ErrorBoundary from '../components/ErrorBoundary';
+import GlobalSearchModal from '../components/GlobalSearchModal';
+import MobileNavDrawer from '../components/MobileNavDrawer';
 
 export default function MainLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTopBarDismissed, setIsTopBarDismissed] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const cartItems = useCartStore(state => state.items);
   const cartCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const location = useLocation();
@@ -58,6 +61,18 @@ export default function MainLayout() {
   useEffect(() => {
     setIsMenuOpen(false);
   }, [location.pathname]);
+
+  // Global Ctrl+K / Cmd+K search shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const navItems = [
     { to: '/', label: t('nav.home') },
@@ -142,6 +157,16 @@ export default function MainLayout() {
             <div className="hidden lg:flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                onClick={() => setIsSearchOpen(true)}
+                className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-100/80 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                aria-label="Search site"
+              >
+                <Search className="h-3.5 w-3.5 text-slate-500" />
+                <span className="hidden xl:inline text-slate-500">Search</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={toggleLanguage}
                 className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-100/80 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 aria-label="Switch language"
@@ -181,26 +206,25 @@ export default function MainLayout() {
               </Link>
             </div>
 
-            {/* Mobile & Tablet Actions */}
-            <div className="lg:hidden flex items-center gap-1.5 shrink-0">
+            {/* Mobile & Tablet Actions (Uncluttered 44px touch targets) */}
+            <div className="lg:hidden flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={toggleLanguage}
-                className="inline-flex items-center gap-1 h-10 px-2.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-950 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
-                aria-label="Switch language"
+                onClick={() => setIsSearchOpen(true)}
+                className="inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-600 hover:text-slate-950 hover:bg-slate-100 transition-colors shrink-0"
+                aria-label="Search site"
               >
-                <Globe className="h-3.5 w-3.5" />
-                <span>{i18n.language === 'en' ? 'BN' : 'EN'}</span>
+                <Search className="h-5 w-5" />
               </button>
 
               <Link
                 to="/cart"
-                className="relative inline-flex items-center justify-center h-10 w-10 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-100 transition-colors shrink-0"
+                className="relative inline-flex items-center justify-center h-11 w-11 rounded-xl text-slate-600 hover:text-slate-950 hover:bg-slate-100 transition-colors shrink-0"
                 aria-label="Shopping cart"
               >
                 <ShoppingCart className="h-5 w-5" />
                 {cartCount > 0 && (
-                  <span className="absolute top-1 right-1 bg-blue-600 text-white text-[10px] font-bold tabular-nums rounded-full h-4 min-w-4 px-1 flex items-center justify-center leading-none">
+                  <span className="absolute top-1.5 right-1.5 bg-blue-600 text-white text-[10px] font-bold tabular-nums rounded-full h-4 min-w-4 px-1 flex items-center justify-center leading-none">
                     {cartCount}
                   </span>
                 )}
@@ -209,8 +233,8 @@ export default function MainLayout() {
               <button
                 type="button"
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="inline-flex items-center justify-center h-10 w-10 rounded-lg text-slate-700 hover:text-slate-950 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 transition-colors"
-                aria-label="Toggle menu"
+                className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-slate-100 text-slate-800 hover:text-slate-950 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 transition-colors shrink-0"
+                aria-label="Open navigation menu"
                 aria-expanded={isMenuOpen}
               >
                 {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -218,51 +242,23 @@ export default function MainLayout() {
             </div>
           </div>
         </div>
-
-        {/* Mobile Navigation */}
-        <div
-          className={`lg:hidden bg-white border-t border-slate-100 transition-all duration-200 overflow-hidden ${
-            isMenuOpen ? 'max-h-[540px] border-b border-slate-200' : 'max-h-0'
-          }`}
-        >
-          <div className="px-4 py-3 space-y-1">
-            {navItems.map((item) => {
-              const active = isNavActive(item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`block px-3 py-2.5 text-[15px] rounded-lg transition-colors ${
-                    active
-                      ? 'bg-slate-100 text-slate-950 font-semibold'
-                      : 'text-slate-700 font-medium hover:bg-slate-50 hover:text-slate-950'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            <Link
-              to="/account"
-              className={`block px-3 py-2.5 text-[15px] rounded-lg transition-colors ${
-                isNavActive('/account')
-                  ? 'bg-slate-100 text-slate-950 font-semibold'
-                  : 'text-slate-700 font-medium hover:bg-slate-50 hover:text-slate-950'
-              }`}
-            >
-              {t('nav.myAccount')}
-            </Link>
-            <div className="pt-3 pb-1">
-              <Link
-                to="/custom-order"
-                className="block w-full text-center bg-slate-950 hover:bg-blue-600 text-white px-4 py-3 rounded-lg text-sm font-semibold transition-colors"
-              >
-                {t('home.getCustomQuote', 'Get a Quote')}
-              </Link>
-            </div>
-          </div>
-        </div>
       </header>
+
+      <MobileNavDrawer
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        navItems={navItems}
+        isNavActive={isNavActive}
+        siteName={settings.siteName}
+        logoUrl={settings.logoUrl}
+        language={i18n.language}
+        onToggleLanguage={toggleLanguage}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        cartCount={cartCount}
+        contactPhone={settings.contactPhone}
+        accountLabel={t('nav.myAccount', 'My Account')}
+        ctaLabel={t('home.getCustomQuote', 'Get a Quote')}
+      />
 
       {/* Main Content */}
       <main className="flex-grow flex flex-col w-full overflow-x-hidden">
@@ -450,7 +446,15 @@ export default function MainLayout() {
 
           <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
             <p>&copy; {new Date().getFullYear()} {settings.siteName}. {t('footer.copyright', 'All rights reserved.')}</p>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/track-order" className="hover:text-slate-300 transition-colors">
+                Track Order
+              </Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/estimator" className="hover:text-slate-300 transition-colors">
+                Cost Estimator
+              </Link>
+              <span aria-hidden="true">·</span>
               <Link to="/custom-order" className="hover:text-slate-300 transition-colors">
                 {t('home.getCustomQuote', 'Get a Quote')}
               </Link>
@@ -466,6 +470,8 @@ export default function MainLayout() {
           </div>
         </div>
       </footer>
+
+      <GlobalSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </div>
   );
 }

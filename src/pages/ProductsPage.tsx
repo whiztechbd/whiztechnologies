@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Search, Box, SlidersHorizontal, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { ShoppingCart, Search, Box, SlidersHorizontal, ArrowUpRight, RotateCcw, Bookmark } from 'lucide-react';
 import { useCartStore } from '../store/cart';
+import { useWishlistStore } from '../store/wishlist';
 import Breadcrumb from '../components/Breadcrumb';
 import toast from 'react-hot-toast';
 
@@ -13,11 +14,12 @@ export default function ProductsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<number | 'All'>('All');
+  const [selectedCategory, setSelectedCategory] = useState<number | 'All' | 'Saved'>('All');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
 
   const addItem = useCartStore((state) => state.addItem);
+  const { savedIds, toggleSaved } = useWishlistStore();
 
   const loadCatalog = () => {
     setIsLoading(true);
@@ -52,7 +54,9 @@ export default function ProductsPage() {
 
   const filteredProducts = useMemo(() => {
     let result = [...products];
-    if (selectedCategory !== 'All') {
+    if (selectedCategory === 'Saved') {
+      result = result.filter((p) => savedIds.includes(p.id));
+    } else if (selectedCategory !== 'All') {
       result = result.filter((p) => p.categoryId === selectedCategory);
     }
     if (searchQuery.trim()) {
@@ -72,7 +76,7 @@ export default function ProductsPage() {
       result.sort((a, b) => (b.id || 0) - (a.id || 0));
     }
     return result;
-  }, [products, selectedCategory, searchQuery, sortBy]);
+  }, [products, selectedCategory, searchQuery, sortBy, savedIds]);
 
   const handleAddToCart = (product: any, e: React.MouseEvent) => {
     e.preventDefault();
@@ -180,6 +184,18 @@ export default function ProductsPage() {
                     {cat.name}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('Saved')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors tabular-nums ${
+                    selectedCategory === 'Saved'
+                      ? 'bg-white text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  <Bookmark className="w-3 h-3" />
+                  <span>Saved ({savedIds.length})</span>
+                </button>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
@@ -233,27 +249,27 @@ export default function ProductsPage() {
 
         {/* Loading Skeletons */}
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {[1, 2, 3, 4, 5, 6].map((idx) => (
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:gap-7">
+            {[1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
                 className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden animate-pulse"
               >
                 <div className="aspect-[4/3] bg-slate-100" />
-                <div className="p-6 space-y-3">
-                  <div className="h-3 w-24 bg-slate-100 rounded" />
-                  <div className="h-5 w-3/4 bg-slate-100 rounded" />
-                  <div className="h-4 w-full bg-slate-100 rounded" />
-                  <div className="pt-4 border-t border-slate-100 flex justify-between items-center">
-                    <div className="h-6 w-20 bg-slate-100 rounded" />
-                    <div className="h-9 w-24 bg-slate-100 rounded-lg" />
+                <div className="p-3.5 sm:p-6 space-y-2.5 sm:space-y-3">
+                  <div className="h-3 w-20 sm:w-24 bg-slate-100 rounded" />
+                  <div className="h-4 sm:h-5 w-3/4 bg-slate-100 rounded" />
+                  <div className="h-3 sm:h-4 w-full bg-slate-100 rounded" />
+                  <div className="pt-3 sm:pt-4 border-t border-slate-100 flex justify-between items-center">
+                    <div className="h-5 sm:h-6 w-16 sm:w-20 bg-slate-100 rounded" />
+                    <div className="h-8 sm:h-9 w-16 sm:w-24 bg-slate-100 rounded-lg" />
                   </div>
                 </div>
               </div>
             ))}
           </div>
         ) : filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-6 lg:gap-7">
             {filteredProducts.map((product) => {
               const isOutOfStock = product.status === 'out_of_stock';
               const hasSale = Boolean(product.salePrice && product.salePrice < product.price);
@@ -265,7 +281,7 @@ export default function ProductsPage() {
               return (
                 <article
                   key={product.id}
-                  className="bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden group"
+                  className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 hover:border-slate-300 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden group"
                 >
                   {/* 4:3 Image Area */}
                   <Link
@@ -283,9 +299,9 @@ export default function ProductsPage() {
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200/70 p-6 text-center">
-                        <Box className="w-10 h-10 text-slate-400 mb-2" />
-                        <span className="text-xs font-semibold text-slate-500 line-clamp-1">
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200/70 p-4 sm:p-6 text-center">
+                        <Box className="w-8 h-8 sm:w-10 sm:h-10 text-slate-400 mb-2" />
+                        <span className="text-[11px] sm:text-xs font-semibold text-slate-500 line-clamp-1">
                           {product.name}
                         </span>
                       </div>
@@ -293,63 +309,86 @@ export default function ProductsPage() {
 
                     {/* Single restrained corner tag */}
                     {isOutOfStock ? (
-                      <span className="absolute top-3 left-3 bg-slate-950/90 text-white px-2.5 py-1 text-[11px] font-semibold rounded-md">
+                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-slate-950/90 text-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-semibold rounded-md">
                         Out of Stock
                       </span>
                     ) : hasSale ? (
-                      <span className="absolute top-3 left-3 bg-blue-600 text-white px-2.5 py-1 text-[11px] font-semibold tabular-nums rounded-md">
+                      <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-blue-600 text-white px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-semibold tabular-nums rounded-md">
                         Save {discountPct}%
                       </span>
                     ) : null}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const added = toggleSaved(product.id);
+                        toast.success(added ? 'Saved to bookmarks' : 'Removed from saved');
+                      }}
+                      aria-label={savedIds.includes(product.id) ? 'Remove from saved' : 'Save product'}
+                      className={`absolute top-2 right-2 sm:top-3 sm:right-3 h-7 w-7 sm:h-8 sm:w-8 rounded-lg border flex items-center justify-center transition-colors ${
+                        savedIds.includes(product.id)
+                          ? 'bg-slate-950 border-slate-950 text-white'
+                          : 'bg-white/95 border-slate-200 text-slate-600 hover:text-slate-950'
+                      }`}
+                    >
+                      <Bookmark
+                        className="w-3.5 h-3.5"
+                        fill={savedIds.includes(product.id) ? 'currentColor' : 'none'}
+                      />
+                    </button>
                   </Link>
 
                   {/* Card Body — Identical field order across cards */}
-                  <div className="p-6 flex flex-col flex-grow">
+                  <div className="p-3.5 sm:p-6 flex flex-col flex-grow">
                     {/* Clean unboxed metadata */}
-                    <div className="flex items-center gap-2 text-xs text-slate-500 mb-2">
-                      <span className="font-semibold text-blue-700 uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-[10px] sm:text-xs text-slate-500 mb-1.5 sm:mb-2">
+                      <span className="font-semibold text-blue-700 uppercase tracking-wider truncate">
                         {getCategoryName(product.categoryId)}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{product.isDigital ? 'Instant Digital' : 'Physical Delivery'}</span>
+                      <span className="hidden sm:inline" aria-hidden="true">·</span>
+                      <span className="hidden sm:inline">
+                        {product.isDigital ? 'Instant Digital' : 'Physical Delivery'}
+                      </span>
                     </div>
 
-                    <h2 className="text-base font-bold text-slate-950 leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-blue-600 transition-colors">
+                    <h2 className="text-sm sm:text-base font-bold text-slate-950 leading-snug line-clamp-2 min-h-[2.4rem] sm:min-h-[2.75rem] group-hover:text-blue-600 transition-colors">
                       <Link to={`/products/${product.slug}`} className="inline-flex items-start gap-1">
                         <span>{product.name}</span>
                       </Link>
                     </h2>
 
-                    <p className="mt-2 text-sm text-slate-500 line-clamp-2 min-h-[2.5rem]">
+                    <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm text-slate-500 line-clamp-2 min-h-[2rem] sm:min-h-[2.5rem]">
                       {product.shortDescription || 'Verified Whiz Technologies business solution.'}
                     </p>
 
                     {/* Price + Action Row */}
-                    <div className="mt-auto pt-5 border-t border-slate-100 flex items-center justify-between gap-4">
-                      <div className="flex items-baseline gap-2 tabular-nums">
-                        <span className="text-xl font-extrabold text-slate-950">
+                    <div className="mt-auto pt-3.5 sm:pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+                      <div className="flex items-baseline gap-1.5 sm:gap-2 tabular-nums">
+                        <span className="text-base sm:text-xl font-extrabold text-slate-950">
                           ৳{Number(product.salePrice || product.price || 0).toLocaleString()}
                         </span>
                         {hasSale && (
-                          <span className="text-xs font-medium text-slate-400 line-through">
+                          <span className="text-[11px] sm:text-xs font-medium text-slate-400 line-through">
                             ৳{Number(product.price || 0).toLocaleString()}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <Link
                           to={`/products/${product.slug}`}
                           aria-label={`View ${product.name}`}
-                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:text-slate-950 hover:border-slate-300 transition-colors"
+                          className="h-8 w-8 sm:h-9 sm:w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:text-slate-950 hover:border-slate-300 transition-colors shrink-0"
                         >
-                          <ArrowUpRight className="w-4 h-4" />
+                          <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </Link>
                         <button
                           type="button"
                           onClick={(e) => handleAddToCart(product, e)}
                           disabled={isOutOfStock}
-                          className="h-9 px-3.5 rounded-lg bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                          className="flex-1 sm:flex-none h-8 sm:h-9 px-3 sm:px-3.5 rounded-lg bg-slate-950 hover:bg-blue-600 text-white text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                         >
                           <ShoppingCart className="w-3.5 h-3.5" />
                           <span>{isOutOfStock ? 'Unavailable' : 'Add'}</span>
