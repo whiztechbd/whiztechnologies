@@ -1,142 +1,331 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, Share2, Facebook, Twitter, Linkedin, User } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Calendar,
+  Clock,
+  Facebook,
+  Linkedin,
+  Share2,
+  Twitter,
+  User,
+} from 'lucide-react';
 import Breadcrumb from '../components/Breadcrumb';
+import toast from 'react-hot-toast';
+
+interface BlogPostItem {
+  id: number;
+  title: string;
+  slug: string;
+  content?: string | null;
+  featuredImage?: string | null;
+  imageUrl?: string | null;
+  status?: string | null;
+  metaDescription?: string | null;
+  publishedAt?: string | null;
+  createdAt?: string | null;
+}
+
+function getReadTimeMinutes(content?: string | null): number {
+  if (!content) return 1;
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
+function formatPostDate(dateStr?: string | null): string {
+  if (!dateStr) return 'Recent';
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return 'Recent';
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
 
 export default function BlogPostPage() {
   const { slug } = useParams();
-  const [post, setPost] = useState<any>(null);
+  const [post, setPost] = useState<BlogPostItem | null>(null);
+  const [relatedPosts, setRelatedPosts] = useState<BlogPostItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
+    setIsLoading(true);
+    setError(null);
+    setImageFailed(false);
+
     fetch(`/api/blog/posts/${slug}`)
       .then(async (res) => {
-        if (!res.ok) throw new Error('Post not found');
+        if (!res.ok) throw new Error('Article not found');
         return res.json();
       })
-      .then(data => setPost(data))
-      .catch(err => setError(err.message))
+      .then((data) => {
+        setPost(data);
+        return fetch('/api/blog/posts')
+          .then((r) => (r.ok ? r.json() : []))
+          .then((all) => {
+            if (Array.isArray(all)) {
+              const others = all
+                .filter(
+                  (p: BlogPostItem) =>
+                    p.slug !== slug && (!p.status || p.status === 'published')
+                )
+                .slice(0, 3);
+              setRelatedPosts(others);
+            }
+          })
+          .catch(() => setRelatedPosts([]));
+      })
+      .catch((err) => setError(err?.message || 'Article not found'))
       .finally(() => setIsLoading(false));
   }, [slug]);
 
+  const handleNativeShare = async () => {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: post?.title, url: shareUrl });
+      } else {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Article link copied to clipboard');
+      }
+    } catch {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Article link copied to clipboard');
+      } catch {
+        toast.error('Could not copy article link');
+      }
+    }
+  };
+
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
+      <div className="bg-slate-50 min-h-screen pb-20">
+        <div className="bg-slate-950 border-b border-slate-800 py-8 sm:py-14">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 animate-pulse space-y-4">
+            <div className="h-4 w-28 bg-slate-800 rounded" />
+            <div className="h-9 sm:h-11 w-4/5 bg-slate-800 rounded" />
+            <div className="h-4 w-48 bg-slate-800 rounded" />
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 animate-pulse space-y-6">
+          <div className="aspect-[16/9] bg-slate-200 rounded-xl sm:rounded-2xl" />
+          <div className="h-72 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80" />
+        </div>
       </div>
     );
   }
-  
+
   if (error || !post) {
     return (
-      <div className="text-center py-24 min-h-[60vh] flex flex-col items-center justify-center">
-        <h2 className="text-2xl font-bold text-slate-700 mb-4">{error || 'Post not found'}</h2>
-        <Link to="/blog" className="text-blue-600 hover:underline flex items-center gap-2">
-          <ArrowLeft className="h-4 w-4" /> Return to Blog
-        </Link>
+      <div className="bg-slate-50 min-h-screen py-16 sm:py-24 px-4">
+        <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8 text-center">
+          <h1 className="text-xl font-bold text-slate-950">Article Not Found</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {error || 'The requested article could not be located.'}
+          </p>
+          <Link
+            to="/blog"
+            className="mt-6 h-11 px-5 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to All Articles</span>
+          </Link>
+        </div>
       </div>
     );
   }
 
-  // Generate a reading time estimate based on content word count
-  const wordCount = post.content ? post.content.split(/\s+/).length : 0;
-  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+  const readingTime = getReadTimeMinutes(post.content);
+  const dateLabel = formatPostDate(post.publishedAt || post.createdAt);
+  const featuredImage = post.featuredImage || post.imageUrl;
+  const showFeaturedImage = Boolean(featuredImage && featuredImage.trim().length > 0 && !imageFailed);
+  const encodedUrl = typeof window !== 'undefined' ? encodeURIComponent(window.location.href) : '';
+  const encodedTitle = encodeURIComponent(post.title);
 
   return (
-    <div className="bg-slate-50 min-h-screen pb-20">
-      {/* Dynamic Hero Banner */}
-      <div className="relative w-full h-[400px] md:h-[500px] bg-slate-900 overflow-hidden">
-        {post.featuredImage ? (
-          <img 
-            src={post.featuredImage} 
-            alt={post.title} 
-            className="w-full h-full object-cover opacity-50"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-900 to-indigo-900 opacity-80" />
-        )}
-        
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-          <div className="max-w-4xl mx-auto px-4 text-center mt-12">
-            <div className="flex items-center justify-center gap-4 text-blue-200 text-sm font-medium mb-4 uppercase tracking-wider">
-              <span className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full">
-                <Calendar className="h-4 w-4" /> {new Date(post.createdAt).toLocaleDateString()}
-              </span>
-              <span className="flex items-center gap-1.5 bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-full">
-                {readingTime} min read
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6 drop-shadow-lg">
-              {post.title}
-            </h1>
-          </div>
-        </div>
-      </div>
+    <div className="bg-slate-50 min-h-screen pb-16 sm:pb-24">
+      <Breadcrumb
+        items={[
+          { label: 'Blog', href: '/blog' },
+          { label: post.title.length > 36 ? `${post.title.slice(0, 36)}...` : post.title },
+        ]}
+      />
 
-      <div className="max-w-4xl mx-auto px-4 -mt-10 relative z-10">
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
-          {/* Breadcrumb row */}
-          <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <Breadcrumb 
-              items={[
-                { label: 'Blog', href: '/blog' },
-                { label: post.title.length > 30 ? post.title.substring(0, 30) + '...' : post.title }
-              ]} 
+      {/* Architectural Dark Header */}
+      <section className="bg-slate-950 text-white border-b border-slate-800">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-12 md:py-16">
+          <Link
+            to="/blog"
+            className="inline-flex items-center gap-2 min-h-[36px] text-xs font-semibold text-slate-400 hover:text-white transition-colors mb-3 sm:mb-6"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>All Articles</span>
+          </Link>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 mb-3 sm:mb-4 tabular-nums">
+            <span className="font-semibold text-blue-400">Whiz Editorial</span>
+            <span aria-hidden="true" className="text-slate-600">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              {dateLabel}
+            </span>
+            <span aria-hidden="true" className="text-slate-600">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              {readingTime} min read
+            </span>
+          </div>
+
+          <h1
+            className="font-extrabold tracking-tight text-white leading-[1.12] text-balance"
+            style={{ fontSize: 'clamp(1.6rem, 3.5vw, 3rem)' }}
+          >
+            {post.title}
+          </h1>
+
+          {post.metaDescription && (
+            <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+              {post.metaDescription}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10">
+        {showFeaturedImage && (
+          <div className="mb-5 sm:mb-8 rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-900 aspect-[16/9]">
+            <img
+              src={featuredImage as string}
+              alt={post.title}
+              referrerPolicy="no-referrer"
+              onError={() => setImageFailed(true)}
+              className="w-full h-full object-cover object-center"
             />
-            <Link to="/blog" className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-full transition-colors">
-              <ArrowLeft className="h-4 w-4" /> All Articles
-            </Link>
           </div>
+        )}
 
-          <div className="p-6 md:p-12 lg:px-16 flex flex-col lg:flex-row gap-12">
-            {/* Social Share Sidebar */}
-            <div className="hidden lg:flex flex-col gap-4 items-center shrink-0 w-12 sticky top-24 h-max">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest rotate-180" style={{ writingMode: 'vertical-rl' }}>Share</span>
-              <div className="w-px h-12 bg-slate-200 my-2"></div>
-              <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-600 transition-colors shadow-sm"><Facebook className="h-4 w-4" /></button>
-              <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-400 transition-colors shadow-sm"><Twitter className="h-4 w-4" /></button>
-              <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-700 transition-colors shadow-sm"><Linkedin className="h-4 w-4" /></button>
-              <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-500 transition-colors shadow-sm"><Share2 className="h-4 w-4" /></button>
+        <article className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-5 sm:p-10 md:p-12">
+          <div className="max-w-3xl mx-auto">
+            <div className="text-[15px] sm:text-lg text-slate-700 leading-[1.75] whitespace-pre-wrap">
+              {post.content}
             </div>
 
-            {/* Article Content */}
-            <div className="flex-1">
-              <article className="prose prose-lg md:prose-xl prose-slate max-w-none text-slate-700 mb-12">
-                <div 
-                  className="whitespace-pre-wrap leading-relaxed font-serif"
-                  style={{ fontSize: '1.15rem' }}
+            {/* Share Bar */}
+            <div className="mt-8 sm:mt-10 pt-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Share This Article
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  className="h-10 px-4 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                 >
-                  {post.content}
-                </div>
-              </article>
-
-              {/* Mobile Share (Bottom) */}
-              <div className="lg:hidden flex items-center justify-center gap-4 py-6 border-t border-b border-slate-100 mb-10">
-                <span className="text-sm font-bold text-slate-500 mr-2">SHARE:</span>
-                <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-600"><Facebook className="h-4 w-4" /></button>
-                <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-400"><Twitter className="h-4 w-4" /></button>
-                <button className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-blue-100 hover:text-blue-700"><Linkedin className="h-4 w-4" /></button>
-              </div>
-
-              {/* Author Bio Box */}
-              <div className="bg-slate-50 border border-slate-100 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6 shadow-sm">
-                <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 shrink-0">
-                  <User className="w-10 h-10" />
-                </div>
-                <div className="text-center sm:text-left">
-                  <h3 className="text-xl font-bold text-slate-900 mb-1">Whiz Technologies Editor</h3>
-                  <p className="text-blue-600 text-sm font-medium mb-3">Content Team</p>
-                  <p className="text-slate-600 text-sm leading-relaxed">
-                    We share insights, updates, and expert opinions on technology, software development, digital marketing, and the latest digital trends in Bangladesh and beyond.
-                  </p>
-                </div>
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>Share / Copy Link</span>
+                </button>
+                <a
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share on Facebook"
+                  className="w-10 h-10 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-colors"
+                >
+                  <Facebook className="w-4 h-4" />
+                </a>
+                <a
+                  href={`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share on X"
+                  className="w-10 h-10 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-950 flex items-center justify-center transition-colors"
+                >
+                  <Twitter className="w-4 h-4" />
+                </a>
+                <a
+                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Share on LinkedIn"
+                  className="w-10 h-10 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-blue-700 flex items-center justify-center transition-colors"
+                >
+                  <Linkedin className="w-4 h-4" />
+                </a>
               </div>
             </div>
           </div>
-        </div>
+        </article>
+
+        {/* Author Card */}
+        <section className="mt-5 sm:mt-6 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-5 sm:p-7 flex items-start gap-4">
+          <div className="w-12 h-12 rounded-xl bg-slate-100 text-blue-600 flex items-center justify-center shrink-0">
+            <User className="w-6 h-6" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-950">Whiz Technologies Editorial</h2>
+            <p className="text-xs font-medium text-blue-600 mt-0.5">Engineering &amp; Product Team</p>
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Practical insights on custom software architecture, SaaS operations, e-commerce growth,
+              and digital products built for Bangladesh and global markets.
+            </p>
+          </div>
+        </section>
+
+        {/* Related Articles (2-column mobile, 3-column desktop) */}
+        {relatedPosts.length > 0 && (
+          <section className="mt-10 sm:mt-14 pt-8 border-t border-slate-200/80">
+            <div className="flex items-center justify-between gap-4 mb-5 sm:mb-6">
+              <h2 className="text-lg sm:text-xl font-extrabold text-slate-950 tracking-tight">
+                More Articles
+              </h2>
+              <Link
+                to="/blog"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <span>View All</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+              {relatedPosts.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/blog/${item.slug}`}
+                  className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-3.5 sm:p-5 hover:border-slate-300 transition-colors flex flex-col justify-between group"
+                >
+                  <div>
+                    <div className="w-8 h-8 rounded-lg bg-slate-100 text-blue-600 flex items-center justify-center mb-3">
+                      <BookOpen className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-sm sm:text-base font-bold text-slate-950 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 tabular-nums">
+                    <span>{getReadTimeMinutes(item.content)} min read</span>
+                    <span className="font-semibold text-slate-700 group-hover:text-blue-600 inline-flex items-center gap-1">
+                      Read <ArrowUpRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
 }
-

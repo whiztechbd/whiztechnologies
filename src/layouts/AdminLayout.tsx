@@ -1,7 +1,7 @@
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, ShoppingBag, Package, FileText, 
-  Settings, Users, Monitor, LogOut, Menu, X, Tv, Briefcase, LayoutTemplate, Tag, Bell, Check, MessageSquare
+  Settings, Users, Monitor, LogOut, Menu, X, Tv, Briefcase, LayoutTemplate, Tag, Bell, Check, MessageSquare, BadgePercent
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/auth';
@@ -77,6 +77,7 @@ export default function AdminLayout() {
   const navItems = [
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { name: 'Orders', path: '/admin/orders', icon: ShoppingBag },
+    { name: 'Growth & Revenue', path: '/admin/monetization', icon: BadgePercent },
     { name: 'E-commerce', path: '/admin/products', icon: Package },
     { name: 'Categories', path: '/admin/categories', icon: Tag },
     { name: 'Services', path: '/admin/services', icon: Monitor },

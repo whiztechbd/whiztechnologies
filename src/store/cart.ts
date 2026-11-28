@@ -10,12 +10,22 @@ export interface CartItem {
   isDigital?: boolean;
 }
 
+export interface AppliedCoupon {
+  code: string;
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+  discountAmount: number;
+}
+
 interface CartState {
   items: CartItem[];
+  appliedCoupon: AppliedCoupon | null;
   addItem: (item: CartItem) => void;
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   clearCart: () => void;
+  setAppliedCoupon: (coupon: AppliedCoupon | null) => void;
+  clearAppliedCoupon: () => void;
   getTotal: () => number;
 }
 
@@ -23,10 +33,11 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      appliedCoupon: null,
       addItem: (item) => {
         const currentItems = get().items;
         const existingItem = currentItems.find((i) => i.productId === item.productId);
-        
+
         if (existingItem) {
           set({
             items: currentItems.map((i) =>
@@ -40,7 +51,11 @@ export const useCartStore = create<CartState>()(
         }
       },
       removeItem: (productId) => {
-        set({ items: get().items.filter((i) => i.productId !== productId) });
+        const nextItems = get().items.filter((i) => i.productId !== productId);
+        set({
+          items: nextItems,
+          ...(nextItems.length === 0 ? { appliedCoupon: null } : {}),
+        });
       },
       updateQuantity: (productId, quantity) => {
         if (quantity <= 0) {
@@ -53,7 +68,9 @@ export const useCartStore = create<CartState>()(
           ),
         });
       },
-      clearCart: () => set({ items: [] }),
+      clearCart: () => set({ items: [], appliedCoupon: null }),
+      setAppliedCoupon: (coupon) => set({ appliedCoupon: coupon }),
+      clearAppliedCoupon: () => set({ appliedCoupon: null }),
       getTotal: () => {
         return get().items.reduce((total, item) => total + item.price * item.quantity, 0);
       },

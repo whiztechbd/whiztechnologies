@@ -382,6 +382,92 @@ export const migrateDb = async (isFallbackAttempt = false) => {
       );
     `);
 
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS brand_offers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        offer_slug TEXT NOT NULL UNIQUE,
+        brand_key TEXT NOT NULL,
+        brand_name TEXT NOT NULL,
+        brand_domain TEXT NOT NULL,
+        category TEXT NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT,
+        discount_badge TEXT,
+        offer_price REAL,
+        original_price REAL,
+        promo_code TEXT,
+        image_url TEXT,
+        offer_url TEXT NOT NULL,
+        is_live_synced INTEGER DEFAULT 0,
+        synced_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        sort_order INTEGER DEFAULT 0
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS coupons (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        discount_type TEXT DEFAULT 'percent',
+        discount_value REAL NOT NULL,
+        min_order_amount REAL DEFAULT 0,
+        max_discount REAL,
+        usage_limit INTEGER,
+        used_count INTEGER DEFAULT 0,
+        expires_at TEXT,
+        is_active INTEGER DEFAULT 1,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS consultations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER REFERENCES users(id),
+        booking_ref TEXT NOT NULL UNIQUE,
+        customer_name TEXT NOT NULL,
+        customer_email TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        tier_name TEXT NOT NULL,
+        fee_amount REAL DEFAULT 0,
+        preferred_date TEXT NOT NULL,
+        preferred_slot TEXT NOT NULL,
+        payment_method TEXT,
+        transaction_id TEXT,
+        notes TEXT,
+        status TEXT DEFAULT 'pending',
+        payment_status TEXT DEFAULT 'unpaid',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS referral_commissions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        referrer_user_id INTEGER REFERENCES users(id) NOT NULL,
+        order_id INTEGER REFERENCES orders(id) NOT NULL,
+        order_number TEXT NOT NULL,
+        order_total REAL NOT NULL,
+        commission_rate REAL DEFAULT 0.1,
+        commission_amount REAL NOT NULL,
+        status TEXT DEFAULT 'pending',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS referral_payouts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER REFERENCES users(id) NOT NULL,
+        amount REAL NOT NULL,
+        method TEXT NOT NULL,
+        account_number TEXT NOT NULL,
+        status TEXT DEFAULT 'pending',
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // Ensure default settings exist
     const checkSettings = await sqliteClient.execute("SELECT COUNT(*) as count FROM settings");
     const count = Number(checkSettings.rows?.[0]?.[0] ?? (checkSettings.rows?.[0] as any)?.count ?? 0);
@@ -445,6 +531,13 @@ export const migrateDb = async (isFallbackAttempt = false) => {
       "ALTER TABLE blog_posts ADD COLUMN meta_description TEXT",
       "ALTER TABLE blog_posts ADD COLUMN published_at TEXT",
       "ALTER TABLE portfolio ADD COLUMN featured_image TEXT",
+      "ALTER TABLE users ADD COLUMN referral_code TEXT",
+      "ALTER TABLE users ADD COLUMN referral_balance REAL DEFAULT 0",
+      "ALTER TABLE products ADD COLUMN digital_delivery_url TEXT",
+      "ALTER TABLE products ADD COLUMN digital_delivery_note TEXT",
+      "ALTER TABLE orders ADD COLUMN coupon_code TEXT",
+      "ALTER TABLE orders ADD COLUMN discount_amount REAL DEFAULT 0",
+      "ALTER TABLE orders ADD COLUMN referral_code TEXT",
     ];
     for (const stmt of alterStatements) {
       try {
@@ -452,6 +545,16 @@ export const migrateDb = async (isFallbackAttempt = false) => {
       } catch {
         // Column already exists
       }
+    }
+
+    // Seed starter promo coupon if none exist
+    const checkCoupons = await sqliteClient.execute("SELECT COUNT(*) as count FROM coupons");
+    const couponsCount = Number(checkCoupons.rows?.[0]?.[0] ?? (checkCoupons.rows?.[0] as any)?.count ?? 0);
+    if (couponsCount === 0) {
+      await sqliteClient.execute({
+        sql: "INSERT OR IGNORE INTO coupons (code, discount_type, discount_value, min_order_amount, max_discount, usage_limit, used_count, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        args: ["WHIZ10", "percent", 10, 1000, 2500, 500, 0, 1],
+      });
     }
 
     // Ensure super admin user exists without overwriting password on every cold start

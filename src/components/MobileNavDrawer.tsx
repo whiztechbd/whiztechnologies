@@ -11,6 +11,8 @@ import {
   Search,
   ShoppingCart,
   Phone,
+  ShieldCheck,
+  CalendarClock,
 } from 'lucide-react';
 
 interface NavItem {
@@ -245,6 +247,30 @@ export default function MobileNavDrawer({
                 <span className="inline-flex items-center gap-3 text-sm font-semibold text-slate-900">
                   <Calculator className="w-4 h-4 text-blue-600" />
                   <span>Cost Estimator</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/care-plans"
+                onClick={onClose}
+                className="min-h-[52px] px-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100 flex items-center justify-between gap-3 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm font-semibold text-slate-900">
+                  <ShieldCheck className="w-4 h-4 text-blue-600" />
+                  <span>Care Plans</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </Link>
+
+              <Link
+                to="/book-consultation"
+                onClick={onClose}
+                className="min-h-[52px] px-4 rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-slate-100 flex items-center justify-between gap-3 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm font-semibold text-slate-900">
+                  <CalendarClock className="w-4 h-4 text-blue-600" />
+                  <span>Book Consultation</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </Link>

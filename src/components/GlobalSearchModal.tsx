@@ -9,6 +9,7 @@ import {
   FileText,
   Calculator,
   PackageCheck,
+  Store,
 } from 'lucide-react';
 
 interface GlobalSearchModalProps {
@@ -139,30 +140,45 @@ export default function GlobalSearchModal({ isOpen, onClose }: GlobalSearchModal
         {/* Results Container */}
         <div className="max-h-[65vh] overflow-y-auto p-4 sm:p-5 space-y-6">
           {/* Quick Utilities */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <Link
+              to="/supermarket"
+              onClick={onClose}
+              className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Store className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-semibold text-slate-900 truncate">
+                  Supermarket Offers
+                </span>
+              </div>
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            </Link>
             <Link
               to="/track-order"
               onClick={onClose}
               className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 transition-colors"
             >
-              <div className="flex items-center gap-2.5">
-                <PackageCheck className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-semibold text-slate-900">Track Order Status</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <PackageCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-semibold text-slate-900 truncate">
+                  Track Order Status
+                </span>
               </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             </Link>
             <Link
               to="/estimator"
               onClick={onClose}
               className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 bg-slate-50 hover:bg-slate-100 transition-colors"
             >
-              <div className="flex items-center gap-2.5">
-                <Calculator className="w-4 h-4 text-blue-600" />
-                <span className="text-xs font-semibold text-slate-900">
-                  Project Cost Estimator
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Calculator className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="text-xs font-semibold text-slate-900 truncate">
+                  Cost Estimator
                 </span>
               </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             </Link>
           </div>
 

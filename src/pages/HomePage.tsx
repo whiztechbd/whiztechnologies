@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Smartphone,
+  Store,
   TrendingUp,
   Tv,
   Zap,
@@ -158,31 +159,38 @@ export default function HomePage() {
 
       {/* Mobile Quick-Access Strip */}
       <section className="md:hidden bg-white border-b border-slate-200/80 px-4 py-3">
-        <div className="grid grid-cols-4 gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <Link
+            to="/supermarket"
+            className="min-w-[78px] flex-1 flex flex-col items-center justify-center gap-1.5 py-2.5 px-1.5 rounded-xl bg-slate-950 border border-slate-950 text-white active:bg-slate-800 shrink-0"
+          >
+            <Store className="w-4 h-4 text-blue-400" />
+            <span className="text-[11px] font-semibold truncate max-w-full">Supermarket</span>
+          </Link>
           <Link
             to="/services"
-            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+            className="min-w-[70px] flex-1 flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100 shrink-0"
           >
             <Monitor className="w-4 h-4 text-blue-600" />
             <span className="text-[11px] font-semibold truncate max-w-full">Services</span>
           </Link>
           <Link
             to="/products"
-            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+            className="min-w-[64px] flex-1 flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100 shrink-0"
           >
             <ShoppingBag className="w-4 h-4 text-blue-600" />
             <span className="text-[11px] font-semibold truncate max-w-full">Shop</span>
           </Link>
           <Link
             to="/estimator"
-            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+            className="min-w-[68px] flex-1 flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100 shrink-0"
           >
             <Calculator className="w-4 h-4 text-blue-600" />
             <span className="text-[11px] font-semibold truncate max-w-full">Estimate</span>
           </Link>
           <Link
             to="/track-order"
-            className="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100"
+            className="min-w-[64px] flex-1 flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-900 active:bg-slate-100 shrink-0"
           >
             <PackageCheck className="w-4 h-4 text-blue-600" />
             <span className="text-[11px] font-semibold truncate max-w-full">Track</span>

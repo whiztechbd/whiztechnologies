@@ -26,6 +26,7 @@ export default function ProductDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const [bundleSupport, setBundleSupport] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [settings, setSettings] = useState<any>({});
 
@@ -37,6 +38,7 @@ export default function ProductDetailsPage() {
     setError(null);
     setImageFailed(false);
     setQuantity(1);
+    setBundleSupport(false);
 
     fetch(`/api/shop/products/${slug}`)
       .then(async (res) => {
@@ -53,7 +55,7 @@ export default function ProductDetailsPage() {
       .catch(console.error);
   }, [slug]);
 
-  const handleAddToCart = () => {
+  const addSelectedItems = () => {
     if (!product) return;
     addItem({
       productId: product.id,
@@ -63,19 +65,30 @@ export default function ProductDetailsPage() {
       image: product.featuredImage,
       isDigital: !!product.isDigital,
     });
-    toast.success(`Added ${quantity} × ${product.name} to cart`);
+    if (bundleSupport) {
+      addItem({
+        productId: 21001,
+        productName: 'Add-On: Installation, Configuration & Priority Support',
+        price: 1500,
+        quantity: 1,
+        isDigital: true,
+      });
+    }
+  };
+
+  const handleAddToCart = () => {
+    if (!product) return;
+    addSelectedItems();
+    toast.success(
+      bundleSupport
+        ? `Added ${quantity} × ${product.name} + Setup Bundle to cart`
+        : `Added ${quantity} × ${product.name} to cart`
+    );
   };
 
   const handleBuyNow = () => {
     if (!product) return;
-    addItem({
-      productId: product.id,
-      productName: product.name,
-      price: product.salePrice || product.price,
-      quantity,
-      image: product.featuredImage,
-      isDigital: !!product.isDigital,
-    });
+    addSelectedItems();
     navigate('/checkout');
   };
 
@@ -333,6 +346,36 @@ export default function ProductDetailsPage() {
                 </div>
               </div>
 
+              {/* Optional Bundle Add-On Upsell */}
+              <label
+                className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                  bundleSupport
+                    ? 'border-blue-600 bg-blue-50/70'
+                    : 'border-slate-200 bg-slate-50/60 hover:border-slate-300'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={bundleSupport}
+                  disabled={isOutOfStock}
+                  onChange={(e) => setBundleSupport(e.target.checked)}
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-950">
+                      + Add Setup &amp; Priority Support Bundle
+                    </span>
+                    <span className="text-xs font-extrabold text-blue-600 tabular-nums shrink-0">
+                      +৳1,500
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                    Installation, server/domain configuration &amp; 30-day priority onboarding by our engineers.
+                  </p>
+                </div>
+              </label>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -391,9 +434,11 @@ export default function ProductDetailsPage() {
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
         <div className="flex items-center justify-between gap-4 max-w-7xl mx-auto">
           <div className="tabular-nums">
-            <div className="text-xs text-slate-500">Total ({quantity})</div>
+            <div className="text-xs text-slate-500">
+              Total ({quantity}{bundleSupport ? ' + Bundle' : ''})
+            </div>
             <div className="text-lg font-extrabold text-slate-950">
-              ৳{(effectivePrice * quantity).toLocaleString()}
+              ৳{(effectivePrice * quantity + (bundleSupport ? 1500 : 0)).toLocaleString()}
             </div>
           </div>
           <div className="flex items-center gap-2">

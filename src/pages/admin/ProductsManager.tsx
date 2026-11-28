@@ -16,6 +16,7 @@ export default function ProductsManager() {
   const { register, handleSubmit, reset, setValue, watch } = useForm();
   
   const featuredImage = watch('featuredImage');
+  const isDigital = watch('isDigital');
 
   useEffect(() => {
     fetchProducts();
@@ -35,7 +36,9 @@ export default function ProductsManager() {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch('/api/shop/products');
+      const res = await fetch('/api/shop/products', {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
       const data = await res.json().catch(() => []);
       setProducts(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -135,7 +138,20 @@ export default function ProductsManager() {
           <button 
             onClick={() => {
               setCurrentProduct(null);
-              reset({ name: '', slug: '', sku: '', categoryId: '', price: 0, salePrice: 0, stock: 0, shortDescription: '', status: 'published' });
+              reset({
+                name: '',
+                slug: '',
+                sku: '',
+                categoryId: '',
+                price: 0,
+                salePrice: 0,
+                stock: 0,
+                shortDescription: '',
+                isDigital: false,
+                digitalDeliveryUrl: '',
+                digitalDeliveryNote: '',
+                status: 'published',
+              });
               setIsEditing(true);
             }}
             className="bg-blue-600 text-white px-4 py-2 rounded flex items-center gap-2 hover:bg-blue-700"
@@ -203,6 +219,35 @@ export default function ProductsManager() {
                   Digital Product (No Shipping)
                 </label>
               </div>
+              {isDigital && (
+                <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-xl bg-blue-50/70 border border-blue-200/80">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-800">
+                      Digital Download / Access URL
+                    </label>
+                    <input
+                      {...register('digitalDeliveryUrl')}
+                      type="url"
+                      placeholder="https://drive.google.com/... or /downloads/package.zip"
+                      className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md bg-white text-sm"
+                    />
+                    <p className="text-xs text-slate-500 mt-1">
+                      Unlocked in buyer&apos;s Account Vault once order payment is marked Paid.
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-800">
+                      License Key / Delivery Instructions
+                    </label>
+                    <textarea
+                      {...register('digitalDeliveryNote')}
+                      rows={2}
+                      placeholder="Paste setup guide, license instructions, or activation notes..."
+                      className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md bg-white text-sm"
+                    />
+                  </div>
+                </div>
+              )}
               <div className="lg:col-span-3">
                 <label className="block text-sm font-medium text-slate-700">Product Image (Featured)</label>
                 <div className="mt-1 flex flex-col sm:flex-row items-start sm:items-center gap-3">

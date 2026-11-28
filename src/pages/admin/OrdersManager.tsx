@@ -48,20 +48,31 @@ export default function OrdersManager() {
     }
   };
 
-  const updateStatus = async (id: number, type: 'standard' | 'custom', newStatus: string) => {
+  const updateStatus = async (
+    id: number,
+    type: 'standard' | 'custom',
+    newStatus: string,
+    newPaymentStatus?: string
+  ) => {
     try {
       const endpoint = type === 'standard' ? `/api/orders/${id}/status` : `/api/custom-orders/${id}/status`;
-      await fetch(endpoint, {
+      const payload =
+        type === 'standard'
+          ? { status: newStatus, ...(newPaymentStatus ? { paymentStatus: newPaymentStatus } : {}) }
+          : { status: newStatus };
+
+      const res = await fetch(endpoint, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ status: newStatus })
+        body: JSON.stringify(payload)
       });
+      if (!res.ok) throw new Error('Update failed');
       fetchOrders();
-      toast.success('Status updated successfully');
-    } catch (err) {
+      toast.success('Order updated successfully');
+    } catch {
       toast.error('Failed to update status');
     }
   };
@@ -102,19 +113,29 @@ export default function OrdersManager() {
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Date</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
+              {activeTab === 'standard' && (
+                <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Payment</th>
+              )}
               <th className="px-6 py-3 text-right text-xs font-medium text-slate-500 uppercase tracking-wider">Actions</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-slate-200">
             {activeTab === 'standard' && orders.map((o) => (
               <tr key={o.id}>
-                <td className="px-6 py-4 font-medium text-slate-900">{o.orderNumber}</td>
-                <td className="px-6 py-4 text-slate-500">৳{Number(o.totalAmount || 0).toLocaleString()}</td>
+                <td className="px-6 py-4 font-medium text-slate-900">
+                  <div>{o.orderNumber}</div>
+                  {o.couponCode && (
+                    <span className="text-[11px] font-semibold text-emerald-700">
+                      Coupon: {o.couponCode}
+                    </span>
+                  )}
+                </td>
+                <td className="px-6 py-4 text-slate-500 tabular-nums">৳{Number(o.totalAmount || 0).toLocaleString()}</td>
                 <td className="px-6 py-4 text-slate-500">{new Date(o.createdAt).toLocaleDateString()}</td>
                 <td className="px-6 py-4">
                   <select 
                     value={o.status}
-                    onChange={(e) => updateStatus(o.id, 'standard', e.target.value)}
+                    onChange={(e) => updateStatus(o.id, 'standard', e.target.value, o.paymentStatus)}
                     className="text-sm border border-slate-300 rounded-md p-1"
                   >
                     <option value="pending">Pending</option>
@@ -123,6 +144,23 @@ export default function OrdersManager() {
                     <option value="shipped">Shipped</option>
                     <option value="delivered">Delivered</option>
                     <option value="cancelled">Cancelled</option>
+                  </select>
+                </td>
+                <td className="px-6 py-4">
+                  <select
+                    value={o.paymentStatus || 'unpaid'}
+                    onChange={(e) => updateStatus(o.id, 'standard', o.status, e.target.value)}
+                    className={`text-sm border rounded-md p-1 font-medium ${
+                      o.paymentStatus === 'paid'
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        : o.paymentStatus === 'failed'
+                        ? 'border-red-300 bg-red-50 text-red-800'
+                        : 'border-amber-300 bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    <option value="unpaid">Unpaid</option>
+                    <option value="paid">Paid</option>
+                    <option value="failed">Failed</option>
                   </select>
                 </td>
                 <td className="px-6 py-4 text-right text-sm font-medium">

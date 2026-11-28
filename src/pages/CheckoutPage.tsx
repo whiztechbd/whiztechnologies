@@ -12,6 +12,7 @@ import {
   X,
   ShoppingBag,
   ArrowRight,
+  Tag,
 } from 'lucide-react';
 import Breadcrumb from '../components/Breadcrumb';
 import toast from 'react-hot-toast';
@@ -19,19 +20,37 @@ import toast from 'react-hot-toast';
 interface ConfirmedOrderSummary {
   orderNumber: string;
   totalAmount: number;
+  discountAmount?: number;
+  couponCode?: string | null;
   paymentMethod: string;
   shippingAddress: string;
   items: Array<{ productId: number; productName: string; quantity: number; price: number }>;
 }
 
 export default function CheckoutPage() {
-  const { items, getTotal, clearCart } = useCartStore();
-  const { token } = useAuthStore();
+  const {
+    items,
+    appliedCoupon,
+    setAppliedCoupon,
+    clearAppliedCoupon,
+    getTotal,
+    clearCart,
+  } = useCartStore();
+  const { user, token } = useAuthStore();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [settings, setSettings] = useState<any>({});
   const [showQrModal, setShowQrModal] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrderSummary | null>(null);
+  const [couponInput, setCouponInput] = useState(appliedCoupon?.code || '');
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [referralCode, setReferralCode] = useState<string>(() => {
+    try {
+      return localStorage.getItem('whiz_ref_code') || '';
+    } catch {
+      return '';
+    }
+  });
 
   const {
     register,
@@ -40,7 +59,12 @@ export default function CheckoutPage() {
     setValue,
     formState: { errors },
   } = useForm<any>({
-    defaultValues: { paymentMethod: 'bkash', shippingZone: 'dhaka' },
+    defaultValues: {
+      paymentMethod: 'bkash',
+      shippingZone: 'dhaka',
+      fullName: user?.name || '',
+      email: user?.email || '',
+    },
   });
 
   const selectedPayment = watch('paymentMethod');
@@ -71,6 +95,8 @@ export default function CheckoutPage() {
     }
   }, [isAllDigital, selectedPayment, settings, setValue]);
 
+  const subtotal = getTotal();
+  const discountAmount = appliedCoupon ? Math.min(subtotal, appliedCoupon.discountAmount) : 0;
   const shippingCostDhaka = parseInt(settings?.shippingDhaka || '60', 10);
   const shippingCostOutside = parseInt(settings?.shippingOutside || '120', 10);
   const shippingCost = isAllDigital
@@ -78,7 +104,7 @@ export default function CheckoutPage() {
     : selectedShippingZone === 'dhaka'
       ? shippingCostDhaka
       : shippingCostOutside;
-  const grandTotal = getTotal() + shippingCost;
+  const grandTotal = Math.max(0, subtotal - discountAmount + shippingCost);
 
   useEffect(() => {
     if (items.length === 0 && !confirmedOrder) {
@@ -86,12 +112,40 @@ export default function CheckoutPage() {
     }
   }, [items.length, confirmedOrder, navigate]);
 
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setValidatingCoupon(true);
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid) {
+        throw new Error(data.error || 'Invalid promo code');
+      }
+      setAppliedCoupon({
+        code: data.code,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
+        discountAmount: data.discountAmount,
+      });
+      toast.success(`Coupon ${data.code} applied (-৳${data.discountAmount.toLocaleString()})`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not apply coupon');
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
+
   if (confirmedOrder) {
     return (
       <div className="bg-slate-50 min-h-screen pb-24">
         <Breadcrumb items={[{ label: 'Shop', href: '/products' }, { label: 'Order Confirmed' }]} />
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-12">
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-8 sm:p-10">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12">
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-10">
             <div className="flex items-center gap-3 text-emerald-700 mb-4">
               <CheckCircle2 className="w-7 h-7 shrink-0" />
               <span className="text-sm font-semibold">Order Confirmed</span>
@@ -124,6 +178,14 @@ export default function CheckoutPage() {
                   {confirmedOrder.paymentMethod.replace('_', ' ')}
                 </span>
               </div>
+              {confirmedOrder.discountAmount && confirmedOrder.discountAmount > 0 ? (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Promo ({confirmedOrder.couponCode})</span>
+                  <span className="font-semibold tabular-nums">
+                    -৳{Number(confirmedOrder.discountAmount).toLocaleString()}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-4 text-slate-600">
                 <span>Delivery</span>
                 <span className="text-right text-slate-900">{confirmedOrder.shippingAddress}</span>
@@ -169,10 +231,12 @@ export default function CheckoutPage() {
 
       const orderData = {
         items,
-        totalAmount: grandTotal,
         shippingAddress,
+        shippingZone: isAllDigital ? 'digital' : data.shippingZone,
         paymentMethod: data.paymentMethod,
         transactionId: data.transactionId,
+        couponCode: appliedCoupon?.code || null,
+        referralCode: referralCode.trim() || null,
       };
 
       const res = await fetch('/api/orders', {
@@ -184,17 +248,20 @@ export default function CheckoutPage() {
         body: JSON.stringify(orderData),
       });
 
-      if (!res.ok) throw new Error('Checkout failed');
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(result.error || 'Checkout failed');
+      }
 
-      const result = await res.text().then((t) => (t ? JSON.parse(t) : {}));
       const snapshotItems = [...items];
+      const finalAmount = Number(result.order?.totalAmount ?? grandTotal);
       try {
         const existingRaw = localStorage.getItem('whiz_recent_orders');
         const existing = existingRaw ? JSON.parse(existingRaw) : [];
         const updated = [
           {
             orderNumber: result.order.orderNumber,
-            totalAmount: grandTotal,
+            totalAmount: finalAmount,
             createdAt: new Date().toISOString(),
           },
           ...(Array.isArray(existing)
@@ -209,13 +276,15 @@ export default function CheckoutPage() {
       toast.success(`Order #${result.order.orderNumber} placed`);
       setConfirmedOrder({
         orderNumber: result.order.orderNumber,
-        totalAmount: grandTotal,
+        totalAmount: finalAmount,
+        discountAmount: result.order?.discountAmount || discountAmount,
+        couponCode: result.order?.couponCode || appliedCoupon?.code || null,
         paymentMethod: data.paymentMethod,
         shippingAddress,
         items: snapshotItems,
       });
-    } catch {
-      toast.error('Failed to place order. Please check your details and try again.');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to place order. Please check your details and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -231,8 +300,8 @@ export default function CheckoutPage() {
         ]}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-10">
-        <div className="mb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 md:pt-10">
+        <div className="mb-6 sm:mb-8">
           <Link
             to="/cart"
             className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-950 transition-colors mb-2"
@@ -244,15 +313,15 @@ export default function CheckoutPage() {
           </h1>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Left Column */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 space-y-5 sm:space-y-6">
             {/* 01. Billing Information */}
-            <section className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8">
-              <h2 className="text-lg font-bold text-slate-950 mb-6">
+            <section className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-4 sm:p-8">
+              <h2 className="text-base sm:text-lg font-bold text-slate-950 mb-5 sm:mb-6">
                 01. Customer &amp; Delivery Details
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     Full Name *
@@ -344,9 +413,11 @@ export default function CheckoutPage() {
 
             {/* 02. Shipping Method */}
             {!isAllDigital && (
-              <section className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8">
-                <h2 className="text-lg font-bold text-slate-950 mb-5">02. Shipping Zone</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <section className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-4 sm:p-8">
+                <h2 className="text-base sm:text-lg font-bold text-slate-950 mb-4 sm:mb-5">
+                  02. Shipping Zone
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <label
                     className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-colors ${
                       selectedShippingZone === 'dhaka'
@@ -399,12 +470,12 @@ export default function CheckoutPage() {
             )}
 
             {/* 03. Payment Method */}
-            <section className="bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-8">
-              <h2 className="text-lg font-bold text-slate-950 mb-5">
+            <section className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-4 sm:p-8">
+              <h2 className="text-base sm:text-lg font-bold text-slate-950 mb-4 sm:mb-5">
                 {isAllDigital ? '02.' : '03.'} Payment Method
               </h2>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                 {(!settings || settings.paymentBkash !== 'false') && (
                   <label
                     className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-colors ${
@@ -562,11 +633,11 @@ export default function CheckoutPage() {
             </section>
           </div>
 
-          {/* Right Column: Sticky Order Summary */}
-          <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-6 sm:p-7 lg:sticky lg:top-24">
+          {/* Right Column: Sticky Order Summary + Promo + Referral */}
+          <aside className="lg:col-span-4 bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-5 sm:p-7 lg:sticky lg:top-24">
             <h2 className="text-lg font-bold text-slate-950 mb-5">Order Summary</h2>
 
-            <div className="space-y-4 max-h-[36vh] overflow-y-auto pr-1 pb-5 border-b border-slate-100">
+            <div className="space-y-4 max-h-[32vh] overflow-y-auto pr-1 pb-5 border-b border-slate-100">
               {items.map((item) => (
                 <div key={item.productId} className="flex items-center gap-3.5">
                   <div className="h-14 w-14 bg-slate-100 rounded-xl border border-slate-200/70 overflow-hidden shrink-0">
@@ -598,17 +669,73 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            <div className="py-5 space-y-2.5 text-sm border-b border-slate-100">
+            {/* Promo & Referral Inputs */}
+            <div className="py-4 space-y-3 border-b border-slate-100">
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                  <div className="flex items-center gap-1.5 text-emerald-800 font-semibold">
+                    <Tag className="w-3.5 h-3.5" />
+                    <span>{appliedCoupon.code}</span>
+                    <span className="tabular-nums">
+                      (-৳{discountAmount.toLocaleString()})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearAppliedCoupon();
+                      setCouponInput('');
+                    }}
+                    className="p-1 text-emerald-700 hover:text-red-600"
+                    aria-label="Remove coupon"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Promo code (e.g. WHIZ10)"
+                    className="flex-1 h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase outline-none focus:bg-white focus:border-blue-600"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    disabled={validatingCoupon || !couponInput.trim()}
+                    className="h-10 px-3.5 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    {validatingCoupon ? '...' : 'Apply'}
+                  </button>
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                placeholder="Partner referral code (optional)"
+                className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase outline-none focus:bg-white focus:border-blue-600"
+              />
+            </div>
+
+            <div className="py-4 space-y-2.5 text-sm border-b border-slate-100">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
                 <span className="font-semibold text-slate-950 tabular-nums">
-                  ৳{getTotal().toLocaleString()}
+                  ৳{subtotal.toLocaleString()}
                 </span>
               </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Tax &amp; Fees</span>
-                <span className="font-semibold text-slate-950 tabular-nums">৳0</span>
-              </div>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-700">
+                  <span>Discount</span>
+                  <span className="font-semibold tabular-nums">
+                    -৳{discountAmount.toLocaleString()}
+                  </span>
+                </div>
+              )}
               {!isAllDigital && (
                 <div className="flex justify-between text-slate-600">
                   <span>Shipping</span>

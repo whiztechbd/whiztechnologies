@@ -24,6 +24,7 @@ import BlogPostPage from './pages/BlogPostPage';
 import ProductsManager from './pages/admin/ProductsManager';
 import ProductsPage from './pages/ProductsPage';
 import ProductDetailsPage from './pages/ProductDetailsPage';
+import SupermarketPage from './pages/SupermarketPage';
 import IptvPage from './pages/IptvPage';
 import IptvManager from './pages/admin/IptvManager';
 import SettingsManager from './pages/admin/SettingsManager';
@@ -37,6 +38,9 @@ import AccountPage from './pages/AccountPage';
 import OrdersManager from './pages/admin/OrdersManager';
 import ContactMessagesManager from './pages/admin/ContactMessagesManager';
 import ClientsManager from './pages/admin/ClientsManager';
+import MonetizationManager from './pages/admin/MonetizationManager';
+import CarePlansPage from './pages/CarePlansPage';
+import ConsultationPage from './pages/ConsultationPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { Toaster } from 'react-hot-toast';
 import ScrollToTop from './components/ScrollToTop';
@@ -62,12 +66,15 @@ export default function App() {
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:slug" element={<ProductDetailsPage />} />
         <Route path="product/:slug" element={<ProductDetailsPage />} />
+        <Route path="supermarket" element={<SupermarketPage />} />
         <Route path="blog" element={<BlogPage />} />
         <Route path="blog/:slug" element={<BlogPostPage />} />
         <Route path="portfolio" element={<PortfolioPage />} />
         <Route path="custom-order" element={<CustomOrderPage />} />
         <Route path="cart" element={<CartPage />} />
         <Route path="checkout" element={<CheckoutPage />} />
+        <Route path="care-plans" element={<CarePlansPage />} />
+        <Route path="book-consultation" element={<ConsultationPage />} />
       </Route>
 
       {/* Admin Routes */}
@@ -81,6 +88,7 @@ export default function App() {
           <Route path="categories" element={<CategoriesManager />} />
           <Route path="iptv" element={<IptvManager />} />
           <Route path="orders" element={<OrdersManager />} />
+          <Route path="monetization" element={<MonetizationManager />} />
           <Route path="customers" element={<CustomersManager />} />
               <Route path="messages" element={<ContactMessagesManager />} />
           <Route path="clients" element={<ClientsManager />} />

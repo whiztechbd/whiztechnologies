@@ -504,19 +504,19 @@ export default function ServicesPage() {
               </p>
               <div className="mt-5 sm:mt-6 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
                 <Link
-                  to="/custom-order"
+                  to="/care-plans"
                   className="h-11 sm:h-10 px-3.5 sm:px-5 rounded-xl bg-slate-950 hover:bg-blue-600 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <span className="sm:hidden">Custom Order</span>
-                  <span className="hidden sm:inline">Start a Custom Order</span>
+                  <span className="sm:hidden">Care Plans</span>
+                  <span className="hidden sm:inline">Monthly Care Plans</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
                 <Link
-                  to="/contact"
+                  to="/book-consultation"
                   className="h-11 sm:h-10 px-3.5 sm:px-5 rounded-xl border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-950 text-xs font-semibold inline-flex items-center justify-center whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <span className="sm:hidden">Consult Team</span>
-                  <span className="hidden sm:inline">Schedule Consultation</span>
+                  <span className="sm:hidden">Book Call</span>
+                  <span className="hidden sm:inline">Book Strategy Call</span>
                 </Link>
               </div>
             </div>

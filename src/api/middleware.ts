@@ -44,3 +44,22 @@ export const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction
   next();
 };
 
+export const optionalAuthenticateToken = (req: AuthRequest, _res: Response, next: NextFunction) => {
+  const rawAuthHeader = req.headers['authorization'] || (req.headers as any)['Authorization'];
+  let token: string | undefined;
+
+  if (typeof rawAuthHeader === 'string') {
+    token = rawAuthHeader.startsWith('Bearer ') ? rawAuthHeader.slice(7).trim() : rawAuthHeader.trim();
+  }
+
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, getJwtSecret()) as AuthRequest['user'];
+      req.user = decoded;
+    } catch {
+      // Ignore invalid token for guest-capable endpoints
+    }
+  }
+  next();
+};
+

@@ -10,6 +10,8 @@ export const users = sqliteTable('users', {
   role: text('role', { enum: ['super_admin', 'admin', 'customer'] }).default('customer'),
   phone: text('phone'),
   address: text('address'),
+  referralCode: text('referral_code').unique(),
+  referralBalance: real('referral_balance').default(0),
   createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 });
 
@@ -49,6 +51,8 @@ export const products = sqliteTable('products', {
   description: text('description'),
   featuredImage: text('featured_image'),
   isDigital: integer('is_digital').default(0),
+  digitalDeliveryUrl: text('digital_delivery_url'),
+  digitalDeliveryNote: text('digital_delivery_note'),
   status: text('status', { enum: ['published', 'draft', 'out_of_stock'] }).default('published'),
   createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 });
@@ -64,6 +68,9 @@ export const orders = sqliteTable('orders', {
   paymentStatus: text('payment_status', { enum: ['unpaid', 'paid', 'failed'] }).default('unpaid'),
   transactionId: text('transaction_id'),
   shippingAddress: text('shipping_address'),
+  couponCode: text('coupon_code'),
+  discountAmount: real('discount_amount').default(0),
+  referralCode: text('referral_code'),
   createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 });
 
@@ -191,4 +198,85 @@ export const contactMessages = sqliteTable('contact_messages', {
   message: text('message').notNull(),
   isRead: integer('is_read', { mode: 'boolean' }).default(false),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(strftime('%s', 'now'))`)
+});
+
+// Supermarket Brand Offers
+export const brandOffers = sqliteTable('brand_offers', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  offerSlug: text('offer_slug').notNull().unique(),
+  brandKey: text('brand_key').notNull(),
+  brandName: text('brand_name').notNull(),
+  brandDomain: text('brand_domain').notNull(),
+  category: text('category').notNull(),
+  title: text('title').notNull(),
+  subtitle: text('subtitle'),
+  discountBadge: text('discount_badge'),
+  offerPrice: real('offer_price'),
+  originalPrice: real('original_price'),
+  promoCode: text('promo_code'),
+  imageUrl: text('image_url'),
+  offerUrl: text('offer_url').notNull(),
+  isLiveSynced: integer('is_live_synced').default(0),
+  syncedAt: text('synced_at').default(sql`CURRENT_TIMESTAMP`),
+  sortOrder: integer('sort_order').default(0),
+});
+
+// Coupons & Promo Codes
+export const coupons = sqliteTable('coupons', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  code: text('code').notNull().unique(),
+  discountType: text('discount_type', { enum: ['percent', 'fixed'] }).default('percent'),
+  discountValue: real('discount_value').notNull(),
+  minOrderAmount: real('min_order_amount').default(0),
+  maxDiscount: real('max_discount'),
+  usageLimit: integer('usage_limit'),
+  usedCount: integer('used_count').default(0),
+  expiresAt: text('expires_at'),
+  isActive: integer('is_active').default(1),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
+});
+
+// Consultation Bookings (Free & Paid)
+export const consultations = sqliteTable('consultations', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').references(() => users.id),
+  bookingRef: text('booking_ref').notNull().unique(),
+  customerName: text('customer_name').notNull(),
+  customerEmail: text('customer_email').notNull(),
+  customerPhone: text('customer_phone').notNull(),
+  topic: text('topic').notNull(),
+  tierName: text('tier_name').notNull(),
+  feeAmount: real('fee_amount').default(0),
+  preferredDate: text('preferred_date').notNull(),
+  preferredSlot: text('preferred_slot').notNull(),
+  paymentMethod: text('payment_method'),
+  transactionId: text('transaction_id'),
+  notes: text('notes'),
+  status: text('status', { enum: ['pending', 'confirmed', 'completed', 'cancelled'] }).default('pending'),
+  paymentStatus: text('payment_status', { enum: ['free', 'unpaid', 'paid'] }).default('unpaid'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
+});
+
+// Affiliate / Referral Commissions
+export const referralCommissions = sqliteTable('referral_commissions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  referrerUserId: integer('referrer_user_id').references(() => users.id).notNull(),
+  orderId: integer('order_id').references(() => orders.id).notNull(),
+  orderNumber: text('order_number').notNull(),
+  orderTotal: real('order_total').notNull(),
+  commissionRate: real('commission_rate').default(0.1),
+  commissionAmount: real('commission_amount').notNull(),
+  status: text('status', { enum: ['pending', 'approved', 'cancelled'] }).default('pending'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
+});
+
+// Partner Withdrawal / Payout Requests
+export const referralPayouts = sqliteTable('referral_payouts', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  userId: integer('user_id').references(() => users.id).notNull(),
+  amount: real('amount').notNull(),
+  method: text('method').notNull(),
+  accountNumber: text('account_number').notNull(),
+  status: text('status', { enum: ['pending', 'paid', 'rejected'] }).default('pending'),
+  createdAt: text('created_at').default(sql`CURRENT_TIMESTAMP`),
 });

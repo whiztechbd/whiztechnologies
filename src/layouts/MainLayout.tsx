@@ -62,6 +62,19 @@ export default function MainLayout() {
     setIsMenuOpen(false);
   }, [location.pathname]);
 
+  // Capture referral affiliate code (?ref=CODE)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const refCode = params.get('ref');
+    if (refCode && refCode.trim().length >= 3) {
+      try {
+        localStorage.setItem('whiz_ref_code', refCode.trim().toUpperCase());
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  }, [location.search]);
+
   // Global Ctrl+K / Cmd+K search shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -79,6 +92,7 @@ export default function MainLayout() {
     { to: '/services', label: t('nav.services') },
     { to: '/portfolio', label: t('nav.portfolio') },
     { to: '/products', label: t('nav.products') },
+    { to: '/supermarket', label: t('nav.supermarket', 'Supermarket') },
     { to: '/iptv', label: t('nav.iptv') },
     { to: '/blog', label: t('nav.blog') },
     { to: '/contact', label: t('nav.contact', 'Contact') },
@@ -134,7 +148,7 @@ export default function MainLayout() {
             </Link>
 
             {/* Zone 2: Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-6 xl:gap-7" aria-label="Main navigation">
+            <nav className="hidden lg:flex items-center gap-4 xl:gap-6" aria-label="Main navigation">
               {navItems.map((item) => {
                 const active = isNavActive(item.to);
                 return (
@@ -384,6 +398,11 @@ export default function MainLayout() {
                     {t('home.service4Title', 'IPTV Subscription')}
                   </Link>
                 </li>
+                <li>
+                  <Link to="/care-plans" className="hover:text-white transition-colors duration-150">
+                    Website Care Plans
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -394,6 +413,11 @@ export default function MainLayout() {
                 <li>
                   <Link to="/products" className="hover:text-white transition-colors duration-150">
                     {t('nav.products')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/book-consultation" className="hover:text-white transition-colors duration-150">
+                    Book Consultation
                   </Link>
                 </li>
                 <li>
