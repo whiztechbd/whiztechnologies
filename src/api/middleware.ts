@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { getJwtSecret } from './jwt.js';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -7,14 +8,6 @@ export interface AuthRequest extends Request {
     role: string;
   };
 }
-
-const PRIMARY_SECRET = process.env.JWT_SECRET || 'whiztech-jwt-secret-key-2026';
-const KNOWN_SECRETS = [
-  PRIMARY_SECRET,
-  'whiztech-jwt-secret-key-2026',
-  'secret',
-  'whiztechtechsecret'
-];
 
 export const authenticateToken = (req: AuthRequest, res: Response, next: NextFunction) => {
   const rawAuthHeader = req.headers['authorization'] || (req.headers as any)['Authorization'];
@@ -28,26 +21,14 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
     return res.status(401).json({ error: 'Access denied. No token provided.' });
   }
 
-  let decoded: any = null;
-  let verificationError: any = null;
-
-  // Try primary secret first, then known fallback secrets
-  for (const secret of KNOWN_SECRETS) {
-    try {
-      decoded = jwt.verify(token, secret);
-      if (decoded) break;
-    } catch (err) {
-      verificationError = err;
-    }
-  }
-
-  if (!decoded) {
-    console.error('[Auth Middleware Error] Invalid token:', verificationError?.message);
+  try {
+    const decoded = jwt.verify(token, getJwtSecret()) as AuthRequest['user'];
+    req.user = decoded;
+    next();
+  } catch (err: any) {
+    console.error('[Auth Middleware Error] Invalid token:', err?.message);
     return res.status(403).json({ error: 'Invalid or expired session token. Please log in again.' });
   }
-
-  req.user = decoded;
-  next();
 };
 
 export const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction) => {

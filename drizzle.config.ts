@@ -5,12 +5,33 @@ import path from 'path';
 
 dotenv.config();
 
-function resolveDatabaseUrl(): string {
-  let dbUrl = process.env.DATABASE_URL || 'file:sqlite.db';
+function cleanEnvValue(val?: string): string {
+  if (!val) return '';
+  return val.trim().replace(/^["']|["']$/g, '').trim();
+}
 
-  const isRemote = dbUrl.startsWith('http://') || dbUrl.startsWith('https://') || dbUrl.startsWith('libsql://');
+function resolveDatabaseConfig(): { isRemote: boolean; url: string; authToken?: string } {
+  let dbUrl =
+    cleanEnvValue(process.env.DATABASE_URL) ||
+    cleanEnvValue(process.env.TURSO_DATABASE_URL) ||
+    cleanEnvValue(process.env.LIBSQL_URL) ||
+    'file:sqlite.db';
+  let authToken =
+    cleanEnvValue(process.env.DATABASE_AUTH_TOKEN) ||
+    cleanEnvValue(process.env.TURSO_AUTH_TOKEN) ||
+    cleanEnvValue(process.env.LIBSQL_AUTH_TOKEN);
+  if (authToken.toLowerCase().startsWith('bearer ')) {
+    authToken = authToken.slice(7).trim();
+  }
+
+  const isRemote =
+    dbUrl.startsWith('http://') ||
+    dbUrl.startsWith('https://') ||
+    dbUrl.startsWith('libsql://') ||
+    dbUrl.startsWith('wss://');
+
   if (!isRemote) {
-    let rawPath = dbUrl.replace(/^file:\/\//, '').replace(/^file:/, '');
+    const rawPath = dbUrl.replace(/^file:\/\//, '').replace(/^file:/, '');
     const resolvedPath = path.resolve(rawPath);
     const dir = path.dirname(resolvedPath);
 
@@ -20,20 +41,34 @@ function resolveDatabaseUrl(): string {
       }
       fs.accessSync(dir, fs.constants.W_OK);
       dbUrl = `file:${resolvedPath}`;
-    } catch (err: any) {
+    } catch {
       const fallbackPath = path.resolve(process.cwd(), 'sqlite.db');
       dbUrl = `file:${fallbackPath}`;
     }
   }
 
-  return dbUrl;
+  return { isRemote, url: dbUrl, authToken };
 }
 
-export default defineConfig({
-  schema: './src/db/schema.ts',
-  out: './drizzle',
-  dialect: 'sqlite',
-  dbCredentials: {
-    url: resolveDatabaseUrl(),
-  },
-});
+const dbConfig = resolveDatabaseConfig();
+
+export default defineConfig(
+  dbConfig.isRemote
+    ? {
+        schema: './src/db/schema.ts',
+        out: './drizzle',
+        dialect: 'turso',
+        dbCredentials: {
+          url: dbConfig.url,
+          authToken: dbConfig.authToken,
+        },
+      }
+    : {
+        schema: './src/db/schema.ts',
+        out: './drizzle',
+        dialect: 'sqlite',
+        dbCredentials: {
+          url: dbConfig.url,
+        },
+      }
+);

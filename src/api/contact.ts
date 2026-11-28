@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { db } from '../db';
-import { contactMessages } from '../db/schema';
+import { db } from '../db/index.js';
+import { contactMessages } from '../db/schema.js';
 import { eq, desc } from 'drizzle-orm';
 import { authenticateToken, requireAdmin, AuthRequest } from "./middleware.js";
 import { sendTelegramNotification } from "./telegram.js";
@@ -37,11 +37,8 @@ contactRouter.post('/', async (req, res) => {
 });
 
 // Admin: Get all messages
-contactRouter.get('/admin', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
+contactRouter.get('/admin', authenticateToken, requireAdmin, async (_req: AuthRequest, res) => {
   try {
-    if (req.user?.role !== 'admin') {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
     const messages = await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
     res.json(messages);
   } catch (error: any) {
@@ -52,12 +49,9 @@ contactRouter.get('/admin', authenticateToken, requireAdmin, async (req: AuthReq
 // Admin: Mark as read
 contactRouter.patch('/admin/:id/read', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
   try {
-    if (req.user?.role !== 'admin') {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
     await db.update(contactMessages)
       .set({ isRead: true })
-      .where(eq(contactMessages.id, parseInt(req.params.id)));
+      .where(eq(contactMessages.id, parseInt(req.params.id, 10)));
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to update message' });
@@ -67,10 +61,7 @@ contactRouter.patch('/admin/:id/read', authenticateToken, requireAdmin, async (r
 // Admin: Delete message
 contactRouter.delete('/admin/:id', authenticateToken, requireAdmin, async (req: AuthRequest, res) => {
   try {
-    if (req.user?.role !== 'admin') {
-      return res.status(403).json({ error: 'Unauthorized' });
-    }
-    await db.delete(contactMessages).where(eq(contactMessages.id, parseInt(req.params.id)));
+    await db.delete(contactMessages).where(eq(contactMessages.id, parseInt(req.params.id, 10)));
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to delete message' });

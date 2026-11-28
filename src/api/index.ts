@@ -12,6 +12,7 @@ import { uploadRouter } from "./upload.js";
 import { userRouter } from "./user.js";
 import { settingsRouter } from "./settings.js";
 import { notificationsRouter } from "./notifications.js";
+import { contactRouter } from "./contact.js";
 
 export const apiRouter = Router();
 
@@ -27,6 +28,7 @@ apiRouter.use("/upload", uploadRouter);
 apiRouter.use("/user", userRouter);
 apiRouter.use("/settings", settingsRouter);
 apiRouter.use("/notifications", notificationsRouter);
+apiRouter.use("/contact", contactRouter);
 
 apiRouter.get("/iptv-packages", async (req, res) => {
   try {

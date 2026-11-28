@@ -8,13 +8,61 @@ import bcrypt from 'bcryptjs';
 
 dotenv.config();
 
-function resolveDatabaseUrl(): { dbUrl: string; filePath: string | null } {
-  let dbUrl = process.env.DATABASE_URL || 'file:sqlite.db';
+function cleanEnvValue(val?: string): string {
+  if (!val) return '';
+  return val.trim().replace(/^["']|["']$/g, '').trim();
+}
+
+function resolveDatabaseConfig(): {
+  dbUrl: string;
+  authToken?: string;
+  filePath: string | null;
+  isRemote: boolean;
+} {
+  let dbUrl =
+    cleanEnvValue(process.env.DATABASE_URL) ||
+    cleanEnvValue(process.env.TURSO_DATABASE_URL) ||
+    cleanEnvValue(process.env.LIBSQL_URL) ||
+    'file:sqlite.db';
+
+  let authToken =
+    cleanEnvValue(process.env.DATABASE_AUTH_TOKEN) ||
+    cleanEnvValue(process.env.TURSO_AUTH_TOKEN) ||
+    cleanEnvValue(process.env.LIBSQL_AUTH_TOKEN) ||
+    cleanEnvValue(process.env.TURSO_TOKEN) ||
+    cleanEnvValue(process.env.DB_AUTH_TOKEN);
+
+  if (authToken.toLowerCase().startsWith('bearer ')) {
+    authToken = authToken.slice(7).trim();
+  }
+
   let filePath: string | null = null;
 
-  const isRemote = dbUrl.startsWith('http://') || dbUrl.startsWith('https://') || dbUrl.startsWith('libsql://');
-  if (!isRemote) {
-    let rawPath = dbUrl.replace(/^file:\/\//, '').replace(/^file:/, '');
+  const isRemote =
+    dbUrl.startsWith('http://') ||
+    dbUrl.startsWith('https://') ||
+    dbUrl.startsWith('libsql://') ||
+    dbUrl.startsWith('wss://');
+
+  if (isRemote) {
+    try {
+      const parsed = new URL(dbUrl.replace(/^libsql:\/\//, 'https://'));
+      const queryToken = parsed.searchParams.get('authToken');
+      if (queryToken && !authToken) {
+        authToken = queryToken.trim();
+      }
+      if (queryToken) {
+        parsed.searchParams.delete('authToken');
+        const cleaned = parsed.toString();
+        dbUrl = dbUrl.startsWith('libsql://')
+          ? cleaned.replace(/^https:\/\//, 'libsql://')
+          : cleaned;
+      }
+    } catch {
+      // Keep dbUrl as-is if URL parsing fails
+    }
+  } else {
+    const rawPath = dbUrl.replace(/^file:\/\//, '').replace(/^file:/, '');
     const resolvedPath = path.resolve(rawPath);
     const dir = path.dirname(resolvedPath);
 
@@ -46,45 +94,71 @@ function resolveDatabaseUrl(): { dbUrl: string; filePath: string | null } {
       dbUrl = `file:${resolvedPath}`;
     } catch (err: any) {
       console.warn(`[DB] Warning: Cannot access configured database directory "${dir}": ${err?.message}. Falling back to local ./sqlite.db`);
-      const fallbackPath = path.resolve(process.cwd(), 'sqlite.db');
+      const fallbackPath = process.env.VERCEL
+        ? path.join('/tmp', 'sqlite.db')
+        : path.resolve(process.cwd(), 'sqlite.db');
       filePath = fallbackPath;
       dbUrl = `file:${fallbackPath}`;
     }
   }
 
-  return { dbUrl, filePath };
+  return { dbUrl, authToken: authToken || undefined, filePath, isRemote };
 }
 
-const { dbUrl: activeDbUrl, filePath: activeFilePath } = resolveDatabaseUrl();
+let {
+  dbUrl: activeDbUrl,
+  authToken: activeAuthToken,
+  filePath: activeFilePath,
+  isRemote: activeIsRemote,
+} = resolveDatabaseConfig();
 
-// Create SQLite client
-export let sqliteClient = createClient({
-  url: activeDbUrl,
-});
+function createLibsqlClient() {
+  return createClient({
+    url: activeDbUrl,
+    ...(activeAuthToken ? { authToken: activeAuthToken } : {}),
+  });
+}
+
+// Create SQLite / Turso client
+export let sqliteClient = createLibsqlClient();
 
 // Create Drizzle ORM instance
 export let db = drizzle(sqliteClient, { schema });
 
-export const migrateDb = async () => {
-  // 1. Run PRAGMA integrity check
-  try {
-    const checkRes = await sqliteClient.execute("PRAGMA integrity_check");
-    const status = checkRes.rows?.[0]?.[0] || (checkRes.rows?.[0] as any)?.integrity_check;
-    if (status && status !== "ok") {
-      throw new Error(`Integrity check failed: ${status}`);
-    }
-  } catch (err: any) {
-    console.error(`[DB] Database corrupted or invalid: ${err?.message}. Auto-recovering...`);
-    if (activeFilePath && fs.existsSync(activeFilePath)) {
-      try {
-        fs.unlinkSync(activeFilePath);
-        console.log(`[DB] Corrupted database file removed at ${activeFilePath}`);
-      } catch (rmErr: any) {
-        console.error(`[DB] Error unlinking corrupted file:`, rmErr?.message);
+let dbReadyPromise: Promise<void> | null = null;
+
+export const ensureDbReady = async (): Promise<void> => {
+  if (!dbReadyPromise) {
+    dbReadyPromise = migrateDb().catch((err) => {
+      dbReadyPromise = null;
+      throw err;
+    });
+  }
+  return dbReadyPromise;
+};
+
+export const migrateDb = async (isFallbackAttempt = false) => {
+  // 1. Run PRAGMA integrity check only for local file SQLite databases
+  if (!activeIsRemote && activeFilePath) {
+    try {
+      const checkRes = await sqliteClient.execute("PRAGMA integrity_check");
+      const status = checkRes.rows?.[0]?.[0] || (checkRes.rows?.[0] as any)?.integrity_check;
+      if (status && status !== "ok") {
+        throw new Error(`Integrity check failed: ${status}`);
       }
+    } catch (err: any) {
+      console.error(`[DB] Database corrupted or invalid: ${err?.message}. Auto-recovering...`);
+      if (fs.existsSync(activeFilePath)) {
+        try {
+          fs.unlinkSync(activeFilePath);
+          console.log(`[DB] Corrupted database file removed at ${activeFilePath}`);
+        } catch (rmErr: any) {
+          console.error(`[DB] Error unlinking corrupted file:`, rmErr?.message);
+        }
+      }
+      sqliteClient = createLibsqlClient();
+      db = drizzle(sqliteClient, { schema });
     }
-    sqliteClient = createClient({ url: activeDbUrl });
-    db = drizzle(sqliteClient, { schema });
   }
 
   // 2. Create core tables if they do not exist
@@ -225,6 +299,9 @@ export const migrateDb = async () => {
         featured_image TEXT,
         author_id INTEGER REFERENCES users(id),
         status TEXT DEFAULT 'published',
+        seo_title TEXT,
+        meta_description TEXT,
+        published_at TEXT,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       );
     `);
@@ -234,10 +311,11 @@ export const migrateDb = async () => {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
         slug TEXT NOT NULL UNIQUE,
-        category TEXT NOT NULL,
+        category TEXT,
         client_name TEXT,
         project_url TEXT,
         image_url TEXT,
+        featured_image TEXT,
         description TEXT,
         featured INTEGER DEFAULT 0,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
@@ -248,9 +326,22 @@ export const migrateDb = async () => {
       CREATE TABLE IF NOT EXISTS clients (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        logo_url TEXT,
+        logo_url TEXT NOT NULL,
         website_url TEXT,
         sort_order INTEGER DEFAULT 0
+      );
+    `);
+
+    await sqliteClient.execute(`
+      CREATE TABLE IF NOT EXISTS contact_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        phone TEXT,
+        subject TEXT,
+        message TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
       );
     `);
 
@@ -348,24 +439,34 @@ export const migrateDb = async () => {
       }
     }
 
-    // Ensure super admin user exists and password is synchronized
+    // Ensure missing columns exist on legacy tables
+    const alterStatements = [
+      "ALTER TABLE blog_posts ADD COLUMN seo_title TEXT",
+      "ALTER TABLE blog_posts ADD COLUMN meta_description TEXT",
+      "ALTER TABLE blog_posts ADD COLUMN published_at TEXT",
+      "ALTER TABLE portfolio ADD COLUMN featured_image TEXT",
+    ];
+    for (const stmt of alterStatements) {
+      try {
+        await sqliteClient.execute(stmt);
+      } catch {
+        // Column already exists
+      }
+    }
+
+    // Ensure super admin user exists without overwriting password on every cold start
     const checkAdmin = await sqliteClient.execute({
       sql: "SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1",
       args: ["whiztechbd@gmail.com"]
     });
-    const defaultHash = await bcrypt.hash("admin123", 10);
     if (!checkAdmin.rows || checkAdmin.rows.length === 0) {
+      const initialPassword = process.env.ADMIN_DEFAULT_PASSWORD || "admin123";
+      const defaultHash = await bcrypt.hash(initialPassword, 10);
       await sqliteClient.execute({
-        sql: `INSERT OR REPLACE INTO users (name, email, password, role) VALUES (?, ?, ?, ?)`,
+        sql: `INSERT OR IGNORE INTO users (name, email, password, role) VALUES (?, ?, ?, ?)`,
         args: ["Super Admin", "whiztechbd@gmail.com", defaultHash, "super_admin"]
       });
-      console.log("[DB] Super admin account initialized (whiztechbd@gmail.com / admin123).");
-    } else {
-      await sqliteClient.execute({
-        sql: `UPDATE users SET password = ?, role = 'super_admin' WHERE LOWER(email) = ?`,
-        args: [defaultHash, "whiztechbd@gmail.com"]
-      });
-      console.log("[DB] Super admin password synchronized (whiztechbd@gmail.com / admin123).");
+      console.log("[DB] Super admin account initialized (whiztechbd@gmail.com).");
     }
 
     // Auto-seed Services if empty
@@ -432,13 +533,13 @@ export const migrateDb = async () => {
     if (portfolioCount === 0) {
       console.log("[DB] Seeding default portfolio items...");
       const defaultPortfolio = [
-        ['TechGadgets E-Commerce', 'techgadgets', 'E-Commerce Platform', 'TechGadgets BD', 'https://example.com', 'https://images.unsplash.com/photo-1498049794561-7780e7231661?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'A fully responsive electronic gadget store with integrated local payments and multi-warehouse inventory management.', 1],
-        ['DeshiFashion Boutique', 'deshifashion', 'Fashion & Apparel', 'DeshiFashion', 'https://example.com', 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'A visually stunning online clothing boutique featuring custom sizing charts and Instagram feed integration.', 1],
-        ['HealthyBites Organic', 'healthybites', 'Food & Grocery', 'HealthyBites', 'https://example.com', 'https://images.unsplash.com/photo-1506617420156-8e4536971650?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'Grocery and organic food delivery app with recurring subscriptions and delivery slots.', 1]
+        ['TechGadgets E-Commerce', 'techgadgets', 'E-Commerce Platform', 'TechGadgets BD', 'https://example.com', 'https://images.unsplash.com/photo-1498049794561-7780e7231661?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'https://images.unsplash.com/photo-1498049794561-7780e7231661?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'A fully responsive electronic gadget store with integrated local payments and multi-warehouse inventory management.', 1],
+        ['DeshiFashion Boutique', 'deshifashion', 'Fashion & Apparel', 'DeshiFashion', 'https://example.com', 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'A visually stunning online clothing boutique featuring custom sizing charts and Instagram feed integration.', 1],
+        ['HealthyBites Organic', 'healthybites', 'Food & Grocery', 'HealthyBites', 'https://example.com', 'https://images.unsplash.com/photo-1506617420156-8e4536971650?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'https://images.unsplash.com/photo-1506617420156-8e4536971650?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80', 'Grocery and organic food delivery app with recurring subscriptions and delivery slots.', 1]
       ];
       for (const pf of defaultPortfolio) {
         await sqliteClient.execute({
-          sql: "INSERT OR IGNORE INTO portfolio (title, slug, category, client_name, project_url, image_url, description, featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          sql: "INSERT OR IGNORE INTO portfolio (title, slug, category, client_name, project_url, image_url, featured_image, description, featured) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
           args: pf
         });
       }
@@ -464,6 +565,27 @@ export const migrateDb = async () => {
       }
     }
   } catch (initErr: any) {
-    console.error("[DB] Table auto-migration error:", initErr?.message);
+    const message = initErr?.message || String(initErr);
+    const isAuthError = message.includes("401") || message.toLowerCase().includes("unauthorized");
+
+    if (activeIsRemote && isAuthError && !isFallbackAttempt && !process.env.VERCEL) {
+      console.warn(
+        "[DB] Remote LibSQL/Turso authentication failed (HTTP 401). Check DATABASE_URL and DATABASE_AUTH_TOKEN. Falling back to local sqlite.db."
+      );
+      const fallbackPath = path.resolve(process.cwd(), "sqlite.db");
+      activeDbUrl = `file:${fallbackPath}`;
+      activeAuthToken = undefined;
+      activeFilePath = fallbackPath;
+      activeIsRemote = false;
+      sqliteClient = createLibsqlClient();
+      db = drizzle(sqliteClient, { schema });
+      await migrateDb(true);
+      return;
+    }
+
+    console.error("[DB] Table auto-migration error:", message);
+    if (process.env.VERCEL) {
+      throw initErr;
+    }
   }
 };

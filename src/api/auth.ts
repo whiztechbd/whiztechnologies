@@ -4,6 +4,7 @@ import { users } from "../db/schema.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { sql } from "drizzle-orm";
+import { getJwtSecret } from "./jwt.js";
 
 export const authRouter = Router();
 
@@ -47,7 +48,7 @@ authRouter.post("/login", async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
-    const token = jwt.sign({ userId: user.id, role: user.role }, process.env.JWT_SECRET || "whiztech-jwt-secret-key-2026", { expiresIn: "7d" });
+    const token = jwt.sign({ userId: user.id, role: user.role }, getJwtSecret(), { expiresIn: "7d" });
     res.json({ token, user: { id: user.id, name: user.name, email: user.email, role: user.role } });
   } catch (error: any) {
     console.error("[Auth Login Error]", error);
