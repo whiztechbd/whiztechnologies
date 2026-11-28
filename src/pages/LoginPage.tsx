@@ -66,8 +66,18 @@ export default function LoginPage() {
         body: JSON.stringify(data),
       });
       
-      const result = await response.text().then(t => t ? JSON.parse(t) : {});
-      
+      const text = await response.text();
+      let result: any = {};
+      try {
+        result = text ? JSON.parse(text) : {};
+      } catch {
+        throw new Error(
+          response.status === 404
+            ? 'API endpoint not found (404). Make sure the latest backend changes are deployed.'
+            : `Unexpected server response (${response.status}): ${text.slice(0, 120)}`
+        );
+      }
+
       if (!response.ok) {
         throw new Error(result.error || 'Login failed');
       }
