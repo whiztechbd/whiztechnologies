@@ -46,12 +46,17 @@ export default function AdminLayout() {
       const res = await fetch('/api/notifications', {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (res.status === 401) {
+        logout();
+        navigate('/login');
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setNotifications(data);
       }
-    } catch (e) {
-      console.error('Failed to fetch notifications');
+    } catch {
+      // Ignore transient network errors
     }
   };
 

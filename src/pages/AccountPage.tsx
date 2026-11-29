@@ -64,6 +64,18 @@ export default function AccountPage() {
         fetch('/api/referrals/me', { headers }),
       ]);
 
+      if (
+        profileRes.status === 401 ||
+        ordersRes.status === 401 ||
+        assetsRes.status === 401 ||
+        consultRes.status === 401 ||
+        referralRes.status === 401
+      ) {
+        logout();
+        navigate('/login');
+        return;
+      }
+
       if (profileRes.ok) {
         const p = await profileRes.json().catch(() => ({}));
         setProfile(p);
