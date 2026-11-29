@@ -1,19 +1,29 @@
 import toast from 'react-hot-toast';
-import { useState, useEffect, ChangeEvent } from 'react';
-import { useAuthStore } from '../../store/auth';
+import { ChangeEvent, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Trash2, X, Upload } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { useAuthStore } from '../../store/auth';
 
 export default function ClientsManager() {
+  const navigate = useNavigate();
   const [clients, setClients] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentClient, setCurrentClient] = useState<any>(null);
-  const { token: storeToken } = useAuthStore();
+  const { token: storeToken, logout } = useAuthStore();
   const token = storeToken || localStorage.getItem('token');
-  const { register, handleSubmit, reset, setValue, watch } = useForm();
-  
+  const { register, handleSubmit, reset, setValue, watch } = useForm({
+    defaultValues: {
+      name: '',
+      logoUrl: '',
+      websiteUrl: '',
+      sortOrder: 0,
+    },
+  });
+
   const logoUrl = watch('logoUrl');
 
   useEffect(() => {
@@ -22,7 +32,7 @@ export default function ClientsManager() {
 
   const fetchClients = async () => {
     try {
-      const res = await fetch('/api/clients');
+      const res = await fetch('/api/clients', { cache: 'no-store' });
       const data = await res.json().catch(() => []);
       setClients(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -33,8 +43,15 @@ export default function ClientsManager() {
     }
   };
 
+  const handleUnauthorized = () => {
+    toast.error('Session expired. Please sign in again.');
+    logout();
+    navigate('/login');
+  };
+
   const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const formData = new FormData();
@@ -45,48 +62,89 @@ export default function ClientsManager() {
       const res = await fetch('/api/upload', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: formData
+        body: formData,
       });
 
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      if (!res.ok) throw new Error(data.error);
-      
-      setValue('logoUrl', data.url);
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error.message || 'Failed to upload logo');
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to upload logo');
+        return;
+      }
+
+      setValue('logoUrl', data.url, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+      toast.success('Logo uploaded! Click Save Client to save.');
+    } catch {
+      toast.error('Failed to upload logo');
     } finally {
       setIsUploading(false);
     }
   };
 
   const onSubmit = async (data: any) => {
+    const name = String(data.name || '').trim();
+    const cleanLogoUrl = String(data.logoUrl || '').trim();
+
+    if (!name) {
+      toast.error('Please enter a client name');
+      return;
+    }
+    if (!cleanLogoUrl) {
+      toast.error('Please upload a logo or paste a valid logo URL');
+      return;
+    }
+
+    const payload = {
+      name,
+      logoUrl: cleanLogoUrl,
+      websiteUrl: data.websiteUrl ? String(data.websiteUrl).trim() : '',
+      sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 0,
+    };
+
     try {
+      setIsSaving(true);
       const url = currentClient ? `/api/clients/${currentClient.id}` : '/api/clients';
       const method = currentClient ? 'PUT' : 'POST';
-      
+
       const res = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(data)
+        body: JSON.stringify(payload),
       });
-      
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
       const resData = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(resData.error || 'Failed to save client');
-      
+      if (!res.ok) {
+        toast.error(resData.error || 'Failed to save client');
+        return;
+      }
+
       await fetchClients();
-      toast.success('Saved successfully!');
+      toast.success('Client saved successfully!');
       setIsEditing(false);
       setCurrentClient(null);
-      reset();
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error.message || 'Failed to save client');
+      reset({ name: '', logoUrl: '', websiteUrl: '', sortOrder: 0 });
+    } catch {
+      toast.error('Failed to save client');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -95,20 +153,32 @@ export default function ClientsManager() {
     try {
       const res = await fetch(`/api/clients/${id}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error('Failed to delete');
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+      if (!res.ok) {
+        const resData = await res.json().catch(() => ({}));
+        toast.error(resData.error || 'Failed to delete client');
+        return;
+      }
       await fetchClients();
-      toast.success('Saved successfully!');
-    } catch (error) {
-      console.error(error);
+      toast.success('Client deleted successfully!');
+    } catch {
       toast.error('Failed to delete client');
     }
   };
 
   const handleEdit = (client: any) => {
     setCurrentClient(client);
-    reset(client);
+    reset({
+      name: client.name || '',
+      logoUrl: client.logoUrl || '',
+      websiteUrl: client.websiteUrl || '',
+      sortOrder: Number.isFinite(Number(client.sortOrder)) ? Number(client.sortOrder) : 0,
+    });
     setIsEditing(true);
   };
 
@@ -119,7 +189,7 @@ export default function ClientsManager() {
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-slate-900">Manage Clients (Logos)</h2>
         {!isEditing && (
-          <button 
+          <button
             onClick={() => {
               setCurrentClient(null);
               reset({ name: '', logoUrl: '', websiteUrl: '', sortOrder: 0 });
@@ -140,30 +210,38 @@ export default function ClientsManager() {
               <X className="h-6 w-6" />
             </button>
           </div>
-          
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 gap-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700">Client Name</label>
-                <input {...register('name', { required: true })} className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md" />
+                <input
+                  {...register('name', { required: true })}
+                  className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md"
+                />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Client Logo (Featured Image)</label>
+                <label className="block text-sm font-medium text-slate-700">Client Logo (Upload or URL)</label>
                 <div className="mt-1 flex flex-col sm:flex-row items-start sm:items-center gap-3">
                   <div className="flex-1 w-full">
-                    <input {...register('logoUrl')} type="text" placeholder="/uploads/client_logo.png" className="block w-full px-3 py-2 border border-slate-300 rounded-md" />
+                    <input
+                      {...register('logoUrl')}
+                      type="text"
+                      placeholder="https://example.com/logo.png or upload"
+                      className="block w-full px-3 py-2 border border-slate-300 rounded-md"
+                    />
                   </div>
                   <label className="cursor-pointer bg-slate-100 text-slate-700 px-4 py-2 rounded-md border border-slate-300 hover:bg-slate-200 transition-colors flex items-center shrink-0 w-full sm:w-auto justify-center">
                     {isUploading ? (
-                      <div className="w-4 h-4 border-2 border-slate-500 border-t-transparent rounded-full animate-spin mr-2"></div>
+                      <div className="w-4 h-4 border-2 border-slate-500 border-t-transparent rounded-full animate-spin mr-2" />
                     ) : (
                       <Upload className="w-4 h-4 mr-2" />
                     )}
-                    Upload
-                    <input 
-                      type="file" 
-                      className="hidden" 
+                    {isUploading ? 'Uploading...' : 'Upload'}
+                    <input
+                      type="file"
+                      className="hidden"
                       accept="image/*"
                       onChange={handleFileUpload}
                       disabled={isUploading}
@@ -172,32 +250,57 @@ export default function ClientsManager() {
                 </div>
                 {logoUrl && (
                   <div className="mt-2">
-                    <img src={logoUrl} alt="Preview" className="h-20 w-auto rounded border border-slate-200 object-contain bg-slate-50" />
+                    <img
+                      src={logoUrl}
+                      alt="Preview"
+                      referrerPolicy="no-referrer"
+                      className="h-20 w-auto rounded border border-slate-200 object-contain bg-slate-50 p-1"
+                    />
                   </div>
                 )}
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Website URL (Optional)</label>
-                <input {...register('websiteUrl')} type="text" className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md" />
+                <input
+                  {...register('websiteUrl')}
+                  type="text"
+                  placeholder="https://example.com"
+                  className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md"
+                />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Sort Order</label>
-                <input type="number" {...register('sortOrder', { valueAsNumber: true })} className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md" defaultValue={0} />
+                <input
+                  type="number"
+                  {...register('sortOrder', { valueAsNumber: true })}
+                  className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md"
+                />
               </div>
             </div>
-            
+
             <div className="flex justify-end gap-2 pt-4">
-              <button type="button" onClick={() => setIsEditing(false)} className="px-4 py-2 border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50">Cancel</button>
-              <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Save Client</button>
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="px-4 py-2 border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving || isUploading}
+                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
+              >
+                {isSaving ? 'Saving...' : 'Save Client'}
+              </button>
             </div>
           </form>
         </div>
       ) : (
         <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
           <div className="overflow-x-auto">
-            <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200">
               <thead className="bg-slate-50">
                 <tr>
@@ -212,7 +315,12 @@ export default function ClientsManager() {
                   <tr key={c.id}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {c.logoUrl ? (
-                        <img src={c.logoUrl} alt={c.name} className="h-12 w-auto object-contain bg-slate-50 p-1 rounded border border-slate-100" />
+                        <img
+                          src={c.logoUrl}
+                          alt={c.name}
+                          referrerPolicy="no-referrer"
+                          className="h-12 w-auto max-w-[140px] object-contain bg-slate-50 p-1 rounded border border-slate-100"
+                        />
                       ) : (
                         <span className="text-slate-400 italic">No Logo</span>
                       )}
@@ -220,7 +328,7 @@ export default function ClientsManager() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="font-medium text-slate-900">{c.name}</div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-slate-700">
+                    <td className="px-6 py-4 whitespace-nowrap text-slate-700 tabular-nums">
                       {c.sortOrder || 0}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -240,7 +348,6 @@ export default function ClientsManager() {
                 )}
               </tbody>
             </table>
-          </div>
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@ import { Router, Request, Response } from "express";
 import { db } from "../db/index.js";
 import { portfolio, clients } from "../db/schema.js";
 import { authenticateToken, requireAdmin } from "./middleware.js";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 
 export const portfolioRouter = Router();
 export const clientsRouter = Router();
@@ -19,7 +19,11 @@ function normalizeOptionalSafeUrl(raw: unknown): string | null {
   if (!raw) return null;
   const trimmed = String(raw).trim();
   if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/")) {
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    /^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,/i.test(trimmed)
+  ) {
     return trimmed;
   }
   return `https://${trimmed}`;
@@ -64,6 +68,7 @@ function pickClientPayload(body: any) {
 // --- Portfolio Routes ---
 portfolioRouter.get("/", async (_req: Request, res: Response) => {
   try {
+    res.setHeader("Cache-Control", "no-store");
     const items = await db.select().from(portfolio);
     res.json(items);
   } catch {
@@ -128,7 +133,11 @@ portfolioRouter.delete("/:id", authenticateToken, requireAdmin, async (req: Requ
 // --- Clients Routes ---
 clientsRouter.get("/", async (_req: Request, res: Response) => {
   try {
-    const items = await db.select().from(clients);
+    res.setHeader("Cache-Control", "no-store");
+    const items = await db
+      .select()
+      .from(clients)
+      .orderBy(asc(clients.sortOrder), asc(clients.id));
     res.json(items);
   } catch {
     res.status(500).json({ error: "Failed to fetch clients" });
