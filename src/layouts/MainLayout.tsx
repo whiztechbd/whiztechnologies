@@ -48,7 +48,7 @@ export default function MainLayout() {
       })
       .catch(err => console.error("Could not load settings", err));
       
-    fetch('/api/clients')
+    fetch('/api/clients', { cache: 'no-store' })
       .then(res => res.json().catch(() => []))
       .then(data => setClients(Array.isArray(data) ? data : []))
       .catch(err => {
@@ -292,12 +292,27 @@ export default function MainLayout() {
             <div className="animate-marquee flex items-center gap-12 md:gap-20 px-6">
               {/* Duplicate array for seamless infinite loop */}
               {[...clients, ...clients, ...clients, ...clients].map((client, index) => (
-                <div key={`${client.id}-${index}`} className="flex-shrink-0 grayscale hover:grayscale-0 transition-all opacity-70 hover:opacity-100">
+                <div key={`${client.id}-${index}`} className="flex-shrink-0 grayscale hover:grayscale-0 transition-all opacity-70 hover:opacity-100 flex items-center">
                   {client.logoUrl ? (
-                    <img src={client.logoUrl} alt={client.name} referrerPolicy="no-referrer" className="w-auto object-contain max-w-[120px] md:max-w-[180px]" style={{ height: `${settings.clientLogoHeight || 40}px` }} />
-                  ) : (
-                    <div className="text-lg md:text-2xl font-bold text-slate-600 whitespace-nowrap">{client.name}</div>
-                  )}
+                    <img
+                      src={client.logoUrl}
+                      alt={client.name}
+                      referrerPolicy="no-referrer"
+                      className="w-auto object-contain max-w-[120px] md:max-w-[180px]"
+                      style={{ height: `${settings.clientLogoHeight || 40}px` }}
+                      onError={(e) => {
+                        const el = e.target as HTMLElement;
+                        el.style.display = 'none';
+                        const fallback = el.parentElement?.querySelector('.marquee-fallback');
+                        if (fallback) {
+                          (fallback as HTMLElement).classList.remove('hidden');
+                        }
+                      }}
+                    />
+                  ) : null}
+                  <span className={client.logoUrl ? 'marquee-fallback hidden text-lg md:text-2xl font-bold text-slate-600 whitespace-nowrap' : 'text-lg md:text-2xl font-bold text-slate-600 whitespace-nowrap'}>
+                    {client.name}
+                  </span>
                 </div>
               ))}
             </div>

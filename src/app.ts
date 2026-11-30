@@ -52,8 +52,8 @@ export function createApp() {
     })
   );
 
-  app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: "50mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
   // Serve uploaded files statically
   app.use("/uploads", express.static(uploadsDir));

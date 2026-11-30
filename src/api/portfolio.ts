@@ -22,7 +22,7 @@ function normalizeOptionalSafeUrl(raw: unknown): string | null {
   if (
     /^https?:\/\//i.test(trimmed) ||
     trimmed.startsWith("/") ||
-    /^data:image\/(png|jpeg|jpg|webp|gif|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,/i.test(trimmed)
+    trimmed.startsWith("data:image/")
   ) {
     return trimmed;
   }
@@ -148,25 +148,39 @@ clientsRouter.post("/", authenticateToken, requireAdmin, async (req: Request, re
   try {
     const payload = pickClientPayload(req.body || {});
     const newItem = await db.insert(clients).values(payload).returning();
-    res.status(201).json(newItem[0]);
+    let result = newItem?.[0];
+    if (!result) {
+      result = await db.select().from(clients).where(eq(clients.name, payload.name)).get();
+    }
+    res.status(201).json(result);
   } catch (error: any) {
+    console.error("Create client error:", error);
     res.status(400).json({ error: error.message || "Failed to create client" });
   }
 });
 
 clientsRouter.put("/:id", authenticateToken, requireAdmin, async (req: Request, res: Response) => {
   try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return res.status(400).json({ error: "Invalid client ID" });
+    }
     const payload = pickClientPayload(req.body || {});
     const updated = await db
       .update(clients)
       .set(payload)
-      .where(eq(clients.id, Number(req.params.id)))
+      .where(eq(clients.id, id))
       .returning();
-    if (!updated.length) {
+    let result = updated?.[0];
+    if (!result) {
+      result = await db.select().from(clients).where(eq(clients.id, id)).get();
+    }
+    if (!result) {
       return res.status(404).json({ error: "Client not found" });
     }
-    res.json(updated[0]);
+    res.json(result);
   } catch (error: any) {
+    console.error("Update client error:", error);
     res.status(400).json({ error: error.message || "Failed to update client" });
   }
 });

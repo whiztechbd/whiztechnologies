@@ -1,6 +1,12 @@
 import { createApp } from "../src/app.js";
 import { ensureDbReady } from "../src/db/index.js";
 
+export const config = {
+  api: {
+    bodyParser: false,
+  },
+};
+
 const app = createApp();
 
 export default async function handler(req: any, res: any) {
@@ -22,5 +28,15 @@ export default async function handler(req: any, res: any) {
     }
   }
 
-  return app(req, res);
+  return new Promise<void>((resolve, reject) => {
+    res.on("finish", resolve);
+    res.on("close", resolve);
+    res.on("error", reject);
+
+    app(req, res, (err: any) => {
+      if (err) return reject(err);
+      resolve();
+    });
+  });
 }
+

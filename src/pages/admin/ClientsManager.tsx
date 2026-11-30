@@ -5,6 +5,53 @@ import { Plus, Edit2, Trash2, X, Upload } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useAuthStore } from '../../store/auth';
 
+const optimizeImageFile = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    if (file.type === 'image/svg+xml') {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error('Failed to read SVG file'));
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX_WIDTH = 400;
+        const MAX_HEIGHT = 200;
+        let { width, height } = img;
+
+        if (width > MAX_WIDTH || height > MAX_HEIGHT) {
+          const ratio = Math.min(MAX_WIDTH / width, MAX_HEIGHT / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(e.target?.result as string);
+          return;
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(e.target?.result as string);
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+};
+
 export default function ClientsManager() {
   const navigate = useNavigate();
   const [clients, setClients] = useState<any[]>([]);
@@ -54,38 +101,56 @@ export default function ClientsManager() {
     e.target.value = '';
     if (!file) return;
 
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
       setIsUploading(true);
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
 
-      if (res.status === 401) {
-        handleUnauthorized();
-        return;
-      }
+      // 1. Optimize image in-browser for high quality and small storage footprint
+      const optimizedUrl = await optimizeImageFile(file);
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to upload logo');
-        return;
-      }
-
-      setValue('logoUrl', data.url, {
+      // Set directly so the form and preview have the logo immediately
+      setValue('logoUrl', optimizedUrl, {
         shouldDirty: true,
         shouldTouch: true,
         shouldValidate: true,
       });
-      toast.success('Logo uploaded! Click Save Client to save.');
-    } catch {
-      toast.error('Failed to upload logo');
+
+      // 2. Best-effort upload to backend media storage
+      if (token) {
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+            body: formData,
+          });
+
+          if (res.status === 401) {
+            handleUnauthorized();
+            return;
+          }
+
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (data.url) {
+              setValue('logoUrl', data.url, {
+                shouldDirty: true,
+                shouldTouch: true,
+                shouldValidate: true,
+              });
+            }
+          }
+        } catch {
+          // If network upload fails, client-side optimized logo is already safely in logoUrl
+        }
+      }
+
+      toast.success('Logo ready! Click Save Client to finish.');
+    } catch (err: any) {
+      console.error('Upload error:', err);
+      toast.error(err?.message || 'Failed to process logo image');
     } finally {
       setIsUploading(false);
     }
@@ -93,7 +158,7 @@ export default function ClientsManager() {
 
   const onSubmit = async (data: any) => {
     const name = String(data.name || '').trim();
-    const cleanLogoUrl = String(data.logoUrl || '').trim();
+    const cleanLogoUrl = String(logoUrl || data.logoUrl || '').trim();
 
     if (!name) {
       toast.error('Please enter a client name');
@@ -222,23 +287,30 @@ export default function ClientsManager() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Client Logo (Upload or URL)</label>
+                <label className="block text-sm font-medium text-slate-700">Client Logo (Upload file or URL)</label>
                 <div className="mt-1 flex flex-col sm:flex-row items-start sm:items-center gap-3">
                   <div className="flex-1 w-full">
                     <input
-                      {...register('logoUrl')}
                       type="text"
-                      placeholder="https://example.com/logo.png or upload"
-                      className="block w-full px-3 py-2 border border-slate-300 rounded-md"
+                      value={logoUrl || ''}
+                      onChange={(e) => {
+                        setValue('logoUrl', e.target.value, {
+                          shouldDirty: true,
+                          shouldTouch: true,
+                          shouldValidate: true,
+                        });
+                      }}
+                      placeholder="https://example.com/logo.png or choose file ->"
+                      className="block w-full px-3 py-2 border border-slate-300 rounded-md text-sm text-slate-800"
                     />
                   </div>
-                  <label className="cursor-pointer bg-slate-100 text-slate-700 px-4 py-2 rounded-md border border-slate-300 hover:bg-slate-200 transition-colors flex items-center shrink-0 w-full sm:w-auto justify-center">
+                  <label className="cursor-pointer bg-slate-100 text-slate-700 px-4 py-2 rounded-md border border-slate-300 hover:bg-slate-200 transition-colors flex items-center shrink-0 w-full sm:w-auto justify-center text-sm font-medium">
                     {isUploading ? (
                       <div className="w-4 h-4 border-2 border-slate-500 border-t-transparent rounded-full animate-spin mr-2" />
                     ) : (
                       <Upload className="w-4 h-4 mr-2" />
                     )}
-                    {isUploading ? 'Uploading...' : 'Upload'}
+                    {isUploading ? 'Processing...' : 'Upload Image'}
                     <input
                       type="file"
                       className="hidden"
@@ -249,13 +321,29 @@ export default function ClientsManager() {
                   </label>
                 </div>
                 {logoUrl && (
-                  <div className="mt-2">
+                  <div className="mt-3 flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-lg">
                     <img
                       src={logoUrl}
-                      alt="Preview"
+                      alt="Logo Preview"
                       referrerPolicy="no-referrer"
-                      className="h-20 w-auto rounded border border-slate-200 object-contain bg-slate-50 p-1"
+                      className="h-14 w-auto max-w-[140px] rounded border border-slate-200 object-contain bg-white p-1 shadow-xs"
+                      onError={(e) => {
+                        (e.target as HTMLElement).style.display = 'none';
+                      }}
                     />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-slate-800">
+                        {logoUrl.startsWith('data:') ? 'Embedded Logo (Optimized)' : 'Remote Logo URL'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate">{logoUrl}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setValue('logoUrl', '', { shouldDirty: true, shouldValidate: true })}
+                      className="text-xs text-red-600 hover:text-red-700 font-medium px-2.5 py-1 rounded hover:bg-red-50 border border-red-200"
+                    >
+                      Remove
+                    </button>
                   </div>
                 )}
               </div>
@@ -315,14 +403,27 @@ export default function ClientsManager() {
                   <tr key={c.id}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {c.logoUrl ? (
-                        <img
-                          src={c.logoUrl}
-                          alt={c.name}
-                          referrerPolicy="no-referrer"
-                          className="h-12 w-auto max-w-[140px] object-contain bg-slate-50 p-1 rounded border border-slate-100"
-                        />
+                        <div className="flex items-center">
+                          <img
+                            src={c.logoUrl}
+                            alt={c.name}
+                            referrerPolicy="no-referrer"
+                            className="h-10 w-auto max-w-[130px] object-contain bg-slate-50 p-1 rounded border border-slate-200"
+                            onError={(e) => {
+                              const el = e.target as HTMLElement;
+                              el.style.display = 'none';
+                              const fallback = el.parentElement?.querySelector('.logo-fallback');
+                              if (fallback) {
+                                (fallback as HTMLElement).classList.remove('hidden');
+                              }
+                            }}
+                          />
+                          <span className="logo-fallback hidden text-xs font-medium text-slate-500 italic">
+                            {c.name}
+                          </span>
+                        </div>
                       ) : (
-                        <span className="text-slate-400 italic">No Logo</span>
+                        <span className="text-slate-400 italic text-xs">No Logo</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

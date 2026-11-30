@@ -125,8 +125,8 @@ export default function PortfolioPage() {
     setLoadError(null);
     try {
       const [portfolioRes, clientsRes] = await Promise.all([
-        fetch('/api/portfolio'),
-        fetch('/api/clients'),
+        fetch('/api/portfolio', { cache: 'no-store' }),
+        fetch('/api/clients', { cache: 'no-store' }),
       ]);
 
       if (!portfolioRes.ok) {
