@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { db } from "../db/index.js";
+import { db, sqliteClient } from "../db/index.js";
 import { settings } from "../db/schema.js";
 import { authenticateToken, requireAdmin, AuthRequest } from "./middleware.js";
 
@@ -63,29 +63,30 @@ router.put("/", authenticateToken, requireAdmin, async (req: AuthRequest, res: R
       return res.status(400).json({ error: "Invalid settings payload" });
     }
 
-    await db.transaction(async (tx) => {
-      for (const [key, value] of Object.entries(updates)) {
-        if (value !== undefined && key) {
-          const normalized = LOGO_URL_KEYS.has(key)
-            ? sanitizeSettingUrl(value)
-            : value === null
-            ? ""
-            : String(value);
+    const statements: { sql: string; args: [string, string] }[] = [];
+    for (const [key, value] of Object.entries(updates)) {
+      if (value !== undefined && key) {
+        const normalized = LOGO_URL_KEYS.has(key)
+          ? sanitizeSettingUrl(value)
+          : value === null
+          ? ""
+          : String(value);
 
-          await tx.insert(settings)
-            .values({ key, value: normalized })
-            .onConflictDoUpdate({
-              target: settings.key,
-              set: { value: normalized }
-            });
-        }
+        statements.push({
+          sql: "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+          args: [key, normalized],
+        });
       }
-    });
+    }
 
-    res.json({ message: "Settings updated successfully" });
-  } catch (error) {
+    if (statements.length > 0) {
+      await sqliteClient.batch(statements, "write");
+    }
+
+    res.json({ message: "Settings updated successfully", savedCount: statements.length });
+  } catch (error: any) {
     console.error("Failed to update settings:", error);
-    res.status(500).json({ error: "Failed to update settings" });
+    res.status(500).json({ error: error?.message || "Failed to update settings" });
   }
 });
 
