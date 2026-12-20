@@ -34,7 +34,15 @@ export default async function handler(req: any, res: any) {
     res.on("error", reject);
 
     app(req, res, (err: any) => {
-      if (err) return reject(err);
+      if (err) {
+        if (!res.headersSent) {
+          res.status(500).json({ error: err?.message || "Internal server error" });
+        }
+        return reject(err);
+      }
+      if (!res.headersSent) {
+        res.status(404).json({ error: "API route not found" });
+      }
       resolve();
     });
   });

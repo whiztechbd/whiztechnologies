@@ -13,30 +13,75 @@ function cleanEnvValue(val?: string): string {
   return val.trim().replace(/^["']|["']$/g, '').trim();
 }
 
+function findEnvByPattern(
+  preferredKeys: string[],
+  valueMatcher?: (v: string) => boolean
+): { key: string; value: string } | null {
+  for (const key of preferredKeys) {
+    const cleaned = cleanEnvValue(process.env[key]);
+    if (cleaned && (!valueMatcher || valueMatcher(cleaned))) {
+      return { key, value: cleaned };
+    }
+  }
+  for (const [key, raw] of Object.entries(process.env)) {
+    if (!raw) continue;
+    const cleaned = cleanEnvValue(raw);
+    if (cleaned && valueMatcher && valueMatcher(cleaned)) {
+      return { key, value: cleaned };
+    }
+  }
+  return null;
+}
+
 function resolveDatabaseConfig(): {
   dbUrl: string;
   authToken?: string;
   filePath: string | null;
   isRemote: boolean;
+  isEphemeral: boolean;
+  envKeyUsed: string | null;
 } {
-  let dbUrl =
-    cleanEnvValue(process.env.DATABASE_URL) ||
-    cleanEnvValue(process.env.TURSO_DATABASE_URL) ||
-    cleanEnvValue(process.env.LIBSQL_URL) ||
-    'file:sqlite.db';
+  const urlMatch = findEnvByPattern(
+    [
+      'DATABASE_URL',
+      'TURSO_DATABASE_URL',
+      'TURSO_DB_URL',
+      'LIBSQL_URL',
+      'LIBSQL_DATABASE_URL',
+    ],
+    (v) =>
+      v.startsWith('libsql://') ||
+      v.startsWith('wss://') ||
+      /^https?:\/\/.*turso/i.test(v) ||
+      /^https?:\/\/.*libsql/i.test(v)
+  );
+
+  let dbUrl = urlMatch?.value || 'file:sqlite.db';
+  const envKeyUsed = urlMatch?.key || null;
 
   let authToken =
     cleanEnvValue(process.env.DATABASE_AUTH_TOKEN) ||
     cleanEnvValue(process.env.TURSO_AUTH_TOKEN) ||
+    cleanEnvValue(process.env.TURSO_DB_AUTH_TOKEN) ||
     cleanEnvValue(process.env.LIBSQL_AUTH_TOKEN) ||
     cleanEnvValue(process.env.TURSO_TOKEN) ||
     cleanEnvValue(process.env.DB_AUTH_TOKEN);
+
+  if (!authToken) {
+    const tokenEntry = Object.entries(process.env).find(
+      ([k, v]) => /TURSO.*TOKEN|LIBSQL.*TOKEN|DATABASE.*AUTH.*TOKEN/i.test(k) && Boolean(cleanEnvValue(v))
+    );
+    if (tokenEntry) {
+      authToken = cleanEnvValue(tokenEntry[1]);
+    }
+  }
 
   if (authToken.toLowerCase().startsWith('bearer ')) {
     authToken = authToken.slice(7).trim();
   }
 
   let filePath: string | null = null;
+  let isEphemeral = false;
 
   const isRemote =
     dbUrl.startsWith('http://') ||
@@ -92,6 +137,7 @@ function resolveDatabaseConfig(): {
 
       filePath = resolvedPath;
       dbUrl = `file:${resolvedPath}`;
+      isEphemeral = Boolean(process.env.VERCEL);
     } catch (err: any) {
       console.warn(`[DB] Warning: Cannot access configured database directory "${dir}": ${err?.message}. Falling back to local ./sqlite.db`);
       const fallbackPath = process.env.VERCEL
@@ -99,10 +145,17 @@ function resolveDatabaseConfig(): {
         : path.resolve(process.cwd(), 'sqlite.db');
       filePath = fallbackPath;
       dbUrl = `file:${fallbackPath}`;
+      isEphemeral = Boolean(process.env.VERCEL);
     }
   }
 
-  return { dbUrl, authToken: authToken || undefined, filePath, isRemote };
+  if (process.env.VERCEL && !isRemote) {
+    console.error(
+      "[DB] CRITICAL: Running on Vercel WITHOUT a remote Turso/LibSQL URL! Falling back to ephemeral /tmp/sqlite.db — data will NOT persist across requests/deployments."
+    );
+  }
+
+  return { dbUrl, authToken: authToken || undefined, filePath, isRemote, isEphemeral, envKeyUsed };
 }
 
 let {
@@ -110,7 +163,24 @@ let {
   authToken: activeAuthToken,
   filePath: activeFilePath,
   isRemote: activeIsRemote,
+  isEphemeral: activeIsEphemeral,
+  envKeyUsed: activeEnvKeyUsed,
 } = resolveDatabaseConfig();
+
+export function getDbStatus() {
+  return {
+    mode: activeIsRemote
+      ? "remote-turso"
+      : activeIsEphemeral
+      ? "ephemeral-tmp"
+      : "local-file",
+    isRemote: activeIsRemote,
+    isEphemeral: activeIsEphemeral,
+    envKeyUsed: activeEnvKeyUsed,
+    hasAuthToken: Boolean(activeAuthToken),
+    isVercel: Boolean(process.env.VERCEL),
+  };
+}
 
 function createLibsqlClient() {
   return createClient({
@@ -129,7 +199,25 @@ let dbReadyPromise: Promise<void> | null = null;
 
 export const ensureDbReady = async (): Promise<void> => {
   if (!dbReadyPromise) {
-    dbReadyPromise = migrateDb().catch((err) => {
+    dbReadyPromise = (async () => {
+      // Fast-path: on remote Turso databases that are already initialized, skip 50+ DDL/seed round-trips
+      if (activeIsRemote) {
+        try {
+          const fastCheck = await sqliteClient.execute(
+            "SELECT COUNT(*) as count FROM settings"
+          );
+          const count = Number(
+            fastCheck.rows?.[0]?.[0] ?? (fastCheck.rows?.[0] as any)?.count ?? 0
+          );
+          if (count > 0) {
+            return;
+          }
+        } catch {
+          // Table missing or schema needs creation -> fall through to full migrateDb()
+        }
+      }
+      await migrateDb();
+    })().catch((err) => {
       dbReadyPromise = null;
       throw err;
     });

@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { db, sqliteClient } from "../db/index.js";
+import { db, sqliteClient, getDbStatus } from "../db/index.js";
 import { settings } from "../db/schema.js";
 import { authenticateToken, requireAdmin, AuthRequest } from "./middleware.js";
 
@@ -58,6 +58,14 @@ router.get("/", async (req: Request, res: Response) => {
 // Update settings (Admin only)
 router.put("/", authenticateToken, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
+    const dbStatus = getDbStatus();
+    if (dbStatus.isEphemeral) {
+      return res.status(503).json({
+        error:
+          "Live database is not connected to Turso (using temporary Vercel storage). Please add TURSO_DATABASE_URL (or DATABASE_URL) and TURSO_AUTH_TOKEN (or DATABASE_AUTH_TOKEN) in Vercel Environment Variables and redeploy.",
+      });
+    }
+
     const updates = req.body;
     if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
       return res.status(400).json({ error: "Invalid settings payload" });

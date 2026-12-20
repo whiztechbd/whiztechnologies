@@ -5,6 +5,7 @@ import fs from "fs";
 import { authRouter } from "./api/auth.js";
 import { apiRouter } from "./api/index.js";
 import { uploadsDir } from "./api/upload.js";
+import { getDbStatus } from "./db/index.js";
 
 dotenv.config();
 
@@ -58,13 +59,19 @@ export function createApp() {
   // Serve uploaded files statically
   app.use("/uploads", express.static(uploadsDir));
 
+  // Health check
+  app.get("/api/health", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ status: "ok", db: getDbStatus() });
+  });
+
   // API Routes
   app.use("/api/auth", authRouter);
   app.use("/api", apiRouter);
 
-  // Health check
-  app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok" });
+  // Prevent unmatched /api requests from hanging in serverless runtimes
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "API route not found" });
   });
 
   return app;
