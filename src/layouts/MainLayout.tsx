@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import ErrorBoundary from '../components/ErrorBoundary';
 import GlobalSearchModal from '../components/GlobalSearchModal';
 import MobileNavDrawer from '../components/MobileNavDrawer';
+import BrandLogo from '../components/BrandLogo';
+import { DEFAULT_BRANDING, applyFavicon, onSettingsUpdated } from '../lib/branding';
 
 export default function MainLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -21,12 +23,11 @@ export default function MainLayout() {
     i18n.changeLanguage(newLang);
   };
 
-  const [settings, setSettings] = useState({
-    siteName: 'WHIZ TECHNOLOGIES',
+  const [settings, setSettings] = useState<Record<string, any>>({
+    ...DEFAULT_BRANDING,
     contactEmail: 'info@whiztechbd.com',
     contactPhone: '+880 1XXX XXXXXX',
     contactAddress: 'Dhaka, Bangladesh',
-    logoUrl: '',
     facebookUrl: '',
     twitterUrl: '',
     linkedinUrl: '',
@@ -39,14 +40,20 @@ export default function MainLayout() {
   const [clients, setClients] = useState<any[]>([]);
 
   useEffect(() => {
-    fetch('/api/settings')
+    fetch('/api/settings', { cache: 'no-store' })
       .then(res => res.json().catch(() => ({})))
       .then(data => {
         if (data && typeof data === 'object' && Object.keys(data).length > 0) {
           setSettings(prev => ({ ...prev, ...data }));
+          if (data.faviconUrl) applyFavicon(data.faviconUrl);
         }
       })
       .catch(err => console.error("Could not load settings", err));
+
+    const unsubscribe = onSettingsUpdated((next) => {
+      setSettings(prev => ({ ...prev, ...next }));
+      if (next.faviconUrl) applyFavicon(next.faviconUrl);
+    });
       
     fetch('/api/clients', { cache: 'no-store' })
       .then(res => res.json().catch(() => []))
@@ -55,6 +62,8 @@ export default function MainLayout() {
         console.error(err);
         setClients([]);
       });
+
+    return unsubscribe;
   }, []);
 
   // Close mobile menu on route change
@@ -133,18 +142,7 @@ export default function MainLayout() {
               to="/"
               className="flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-md"
             >
-              {settings.logoUrl ? (
-                <img
-                  src={settings.logoUrl}
-                  alt={settings.siteName}
-                  className="h-9 w-auto object-contain"
-                  referrerPolicy="no-referrer"
-                />
-              ) : (
-                <span className="text-lg sm:text-xl font-extrabold text-slate-950 uppercase tracking-tight leading-none">
-                  <span className="text-blue-600">Whiz</span> Technologies
-                </span>
-              )}
+              <BrandLogo settings={settings} variant="header" />
             </Link>
 
             {/* Zone 2: Desktop Navigation */}
@@ -265,6 +263,7 @@ export default function MainLayout() {
         isNavActive={isNavActive}
         siteName={settings.siteName}
         logoUrl={settings.logoUrl}
+        brandingSettings={settings}
         language={i18n.language}
         onToggleLanguage={toggleLanguage}
         onOpenSearch={() => setIsSearchOpen(true)}
@@ -327,18 +326,7 @@ export default function MainLayout() {
             {/* Brand Column */}
             <div className="lg:col-span-5">
               <Link to="/" className="inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md">
-                {settings.logoUrl ? (
-                  <img
-                    src={settings.logoUrl}
-                    alt={settings.siteName}
-                    className="h-9 w-auto object-contain brightness-0 invert"
-                    referrerPolicy="no-referrer"
-                  />
-                ) : (
-                  <span className="text-lg font-extrabold tracking-tight text-white">
-                    {settings.siteName}
-                  </span>
-                )}
+                <BrandLogo settings={settings} variant="footer" />
               </Link>
               <p className="mt-4 text-sm text-slate-400 leading-relaxed max-w-sm">
                 {settings.footerAbout || 'Smart IT Solutions. Powerful Digital Experiences for Modern Businesses.'}

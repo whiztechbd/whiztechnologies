@@ -6,11 +6,14 @@ import {
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/auth';
 import ErrorBoundary from '../components/ErrorBoundary';
+import BrandLogo from '../components/BrandLogo';
+import { DEFAULT_BRANDING, applyFavicon, onSettingsUpdated } from '../lib/branding';
 
 export default function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [branding, setBranding] = useState<Record<string, any>>(DEFAULT_BRANDING);
   const { user, logout, token } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -20,6 +23,23 @@ export default function AdminLayout() {
     const interval = setInterval(fetchNotifications, 60000); // Check every minute
     return () => clearInterval(interval);
   }, [token]);
+
+  useEffect(() => {
+    fetch('/api/settings', { cache: 'no-store' })
+      .then((res) => res.json().catch(() => ({})))
+      .then((data) => {
+        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+          setBranding((prev) => ({ ...prev, ...data }));
+          if (data.faviconUrl) applyFavicon(data.faviconUrl);
+        }
+      })
+      .catch(() => {});
+
+    return onSettingsUpdated((next) => {
+      setBranding((prev) => ({ ...prev, ...next }));
+      if (next.faviconUrl) applyFavicon(next.faviconUrl);
+    });
+  }, []);
 
   // Handle window resize
   useEffect(() => {
@@ -109,10 +129,10 @@ export default function AdminLayout() {
         fixed top-0 left-0 h-full bg-slate-900 text-white transition-all duration-300 flex flex-col z-30
         ${isSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full md:translate-x-0 md:w-20'}
       `}>
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
-          <span className={`text-xl font-bold text-white transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 hidden md:block md:opacity-0'}`}>
-            WHIZ Admin
-          </span>
+        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800 gap-2">
+          <div className={`min-w-0 overflow-hidden transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100 flex-1' : 'opacity-0 hidden md:block md:opacity-0 md:w-0'}`}>
+            <BrandLogo settings={branding} variant="sidebar" />
+          </div>
           <button 
             onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
             className="p-1 hover:bg-slate-800 rounded hidden md:block"

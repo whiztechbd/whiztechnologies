@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   CalendarClock,
 } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 interface NavItem {
   to: string;
@@ -27,6 +28,7 @@ interface MobileNavDrawerProps {
   isNavActive: (path: string) => boolean;
   siteName: string;
   logoUrl?: string;
+  brandingSettings?: Record<string, any>;
   language: string;
   onToggleLanguage: () => void;
   onOpenSearch: () => void;
@@ -43,6 +45,7 @@ export default function MobileNavDrawer({
   isNavActive,
   siteName,
   logoUrl,
+  brandingSettings,
   language,
   onToggleLanguage,
   onOpenSearch,
@@ -97,20 +100,12 @@ export default function MobileNavDrawer({
           <Link
             to="/"
             onClick={onClose}
-            className="flex items-center gap-2 whitespace-nowrap shrink-0"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 min-w-0"
           >
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={siteName}
-                className="h-8 w-auto object-contain"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <span className="text-lg font-extrabold text-slate-950 uppercase tracking-tight leading-none">
-                <span className="text-blue-600">Whiz</span> Technologies
-              </span>
-            )}
+            <BrandLogo
+              settings={brandingSettings || { siteName, logoUrl }}
+              variant="mobile"
+            />
           </Link>
 
           <div className="flex items-center gap-2 shrink-0">

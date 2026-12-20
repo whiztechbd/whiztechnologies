@@ -2,6 +2,8 @@ import toast from 'react-hot-toast';
 import { useState, useEffect, ChangeEvent, FormEvent } from 'react';
 import { useAuthStore } from '../../store/auth';
 import { Save, Settings, Globe, Mail, Phone, MapPin, Upload, Truck, CreditCard, Layout } from 'lucide-react';
+import LogoCustomizer from '../../components/admin/LogoCustomizer';
+import { DEFAULT_BRANDING, applyFavicon, emitSettingsUpdated } from '../../lib/branding';
 
 export default function SettingsManager() {
   const { token: storeToken } = useAuthStore();
@@ -12,7 +14,7 @@ export default function SettingsManager() {
 
   // Local state for settings form
   const [settings, setSettings] = useState({
-    siteName: 'WHIZ TECHNOLOGIES',
+    ...DEFAULT_BRANDING,
     telegramBotToken: '',
     telegramChatId: '',
     contactEmail: 'info@whiztechbd.com',
@@ -24,7 +26,6 @@ export default function SettingsManager() {
     facebookUrl: '',
     twitterUrl: '',
     linkedinUrl: '',
-    logoUrl: '',
     
     // Shipping
     shippingDhaka: '60',
@@ -87,7 +88,7 @@ export default function SettingsManager() {
   });
 
   useEffect(() => {
-    fetch('/api/settings')
+    fetch('/api/settings', { cache: 'no-store' })
       .then(res => res.json().catch(() => ({})))
       .then(data => {
         if (data && typeof data === 'object' && Object.keys(data).length > 0) {
@@ -95,6 +96,7 @@ export default function SettingsManager() {
             ...prev,
             ...data
           }));
+          if (data.faviconUrl) applyFavicon(data.faviconUrl);
         }
       })
       .catch(err => console.error(err))
@@ -123,41 +125,19 @@ export default function SettingsManager() {
       });
       const resData = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(resData.error || 'Failed to update settings');
+      applyFavicon(settings.faviconUrl);
+      emitSettingsUpdated(settings);
+      toast.success('Settings & logo updated successfully!');
       setSuccessMsg('Settings updated successfully!');
       setTimeout(() => setSuccessMsg(''), 3000);
     } catch (err: any) {
+      toast.error(err.message || 'Failed to update settings');
       setErrorMsg(err.message || 'Failed to update settings');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('file', file);
-
-    try {
-      setLoading(true);
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`
-        },
-        body: formData
-      });
-      const data = await res.text().then(t => t ? JSON.parse(t) : {});
-      if (!res.ok) throw new Error(data.error);
-      
-      setSettings(prev => ({ ...prev, logoUrl: data.url }));
-    } catch (error: any) {
-      setErrorMsg(error.message || 'Failed to upload logo');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleQrUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -245,26 +225,18 @@ export default function SettingsManager() {
           </div>
         </div>
 
-        {/* Website Identity */}
+        {/* Website Identity & Dynamic Logo Customizer */}
         <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-100">
-          <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center">
-            <Globe className="w-5 h-5 mr-2 text-slate-500" />
-            Website Identity
+          <h2 className="text-lg font-bold text-slate-900 mb-1 flex items-center">
+            <Globe className="w-5 h-5 mr-2 text-indigo-600" />
+            Website Identity &amp; Logo Customizer
           </h2>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="md:col-span-2">
-              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
-              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
-              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
-            </div>
-            <div className="md:col-span-2">
+          <p className="text-xs text-slate-500 mb-5">
+            Upload your primary logo, dark footer logo, and favicon, then customize size, shape, display mode, and colors dynamically.
+          </p>
+
+          <div className="space-y-6">
+            <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Site Name</label>
               <input
                 type="text"
@@ -275,46 +247,12 @@ export default function SettingsManager() {
                 required
               />
             </div>
-            
-            <div className="md:col-span-2">
-              <input type="text" name="contactPageTitle" value={settings.contactPageTitle} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Contact Page Subtitle</label>
-              <textarea name="contactPageSubtitle" value={settings.contactPageSubtitle} onChange={handleChange} rows={2} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Google Maps Embed URL (src only)</label>
-              <input type="text" name="contactGoogleMapsUrl" value={settings.contactGoogleMapsUrl} onChange={handleChange} className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="https://www.google.com/maps/embed?pb=..." />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Brand Logo URL</label>
-              <div className="flex space-x-2">
-                <input
-                  type="text"
-                  name="logoUrl"
-                  value={settings.logoUrl}
-                  onChange={handleChange}
-                  className="flex-1 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-                  placeholder="/uploads/logo.png"
-                />
-                <label className="cursor-pointer bg-slate-100 text-slate-700 px-4 py-2 rounded-lg border border-slate-300 hover:bg-slate-200 transition-colors flex items-center">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload
-                  <input 
-                    type="file" 
-                    className="hidden" 
-                    accept="image/*"
-                    onChange={handleFileUpload}
-                  />
-                </label>
-              </div>
-              {settings.logoUrl && (
-                <div className="mt-2 p-2 bg-slate-50 rounded-lg border border-slate-200 inline-block">
-                  <img src={settings.logoUrl} alt="Logo Preview" className="h-12 object-contain" />
-                </div>
-              )}
-            </div>
+
+            <LogoCustomizer
+              settings={settings}
+              token={token}
+              onUpdate={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
+            />
           </div>
         </div>
 

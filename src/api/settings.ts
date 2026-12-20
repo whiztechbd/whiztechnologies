@@ -5,8 +5,28 @@ import { authenticateToken, requireAdmin, AuthRequest } from "./middleware.js";
 
 const router = Router();
 
+const LOGO_URL_KEYS = new Set(["logoUrl", "logoDarkUrl", "faviconUrl"]);
+
+function sanitizeSettingUrl(raw: unknown): string {
+  if (!raw) return "";
+  const trimmed = String(raw).trim();
+  if (!trimmed) return "";
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("data:image/")
+  ) {
+    return trimmed;
+  }
+  if (/^javascript:/i.test(trimmed) || /^vbscript:/i.test(trimmed)) {
+    return "";
+  }
+  return `https://${trimmed}`;
+}
+
 // Get all settings (Public)
 router.get("/", async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     const allSettings = await db.select().from(settings);
     
@@ -39,19 +59,24 @@ router.get("/", async (req: Request, res: Response) => {
 router.put("/", authenticateToken, requireAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const updates = req.body;
-    
-    // Since settings is a key-value table, we need to upsert each key
-    // SQLite with Drizzle doesn't have a simple upsertMany, so we'll do it one by one
-    // or use a transaction
-    
+    if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
+      return res.status(400).json({ error: "Invalid settings payload" });
+    }
+
     await db.transaction(async (tx) => {
       for (const [key, value] of Object.entries(updates)) {
-        if (value !== undefined) {
+        if (value !== undefined && key) {
+          const normalized = LOGO_URL_KEYS.has(key)
+            ? sanitizeSettingUrl(value)
+            : value === null
+            ? ""
+            : String(value);
+
           await tx.insert(settings)
-            .values({ key, value: String(value) })
+            .values({ key, value: normalized })
             .onConflictDoUpdate({
               target: settings.key,
-              set: { value: String(value) }
+              set: { value: normalized }
             });
         }
       }
