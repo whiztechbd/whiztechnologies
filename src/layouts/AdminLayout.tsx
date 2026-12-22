@@ -7,13 +7,22 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/auth';
 import ErrorBoundary from '../components/ErrorBoundary';
 import BrandLogo from '../components/BrandLogo';
-import { DEFAULT_BRANDING, applyFavicon, onSettingsUpdated } from '../lib/branding';
+import {
+  DEFAULT_BRANDING,
+  applyFavicon,
+  getCachedSettings,
+  loadPublicSettings,
+  onSettingsUpdated,
+} from '../lib/branding';
 
 export default function AdminLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
-  const [branding, setBranding] = useState<Record<string, any>>(DEFAULT_BRANDING);
+  const [branding, setBranding] = useState<Record<string, any>>(() => ({
+    ...DEFAULT_BRANDING,
+    ...(getCachedSettings() || {}),
+  }));
   const { user, logout, token } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,10 +34,9 @@ export default function AdminLayout() {
   }, [token]);
 
   useEffect(() => {
-    fetch('/api/settings', { cache: 'no-store' })
-      .then((res) => res.json().catch(() => ({})))
+    loadPublicSettings()
       .then((data) => {
-        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+        if (data && Object.keys(data).length > 0) {
           setBranding((prev) => ({ ...prev, ...data }));
           if (data.faviconUrl) applyFavicon(data.faviconUrl);
         }

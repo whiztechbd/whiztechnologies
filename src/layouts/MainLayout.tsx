@@ -7,7 +7,27 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import GlobalSearchModal from '../components/GlobalSearchModal';
 import MobileNavDrawer from '../components/MobileNavDrawer';
 import BrandLogo from '../components/BrandLogo';
-import { DEFAULT_BRANDING, applyFavicon, onSettingsUpdated } from '../lib/branding';
+import {
+  DEFAULT_BRANDING,
+  applyFavicon,
+  getCachedSettings,
+  loadPublicSettings,
+  onSettingsUpdated,
+} from '../lib/branding';
+
+const CLIENTS_CACHE_KEY = 'whiz_public_clients_cache_v1';
+
+function getCachedClients(): any[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(CLIENTS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function MainLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -23,7 +43,9 @@ export default function MainLayout() {
     i18n.changeLanguage(newLang);
   };
 
-  const [settings, setSettings] = useState<Record<string, any>>({
+  const initialCached = getCachedSettings();
+  const [settingsLoaded, setSettingsLoaded] = useState(Boolean(initialCached));
+  const [settings, setSettings] = useState<Record<string, any>>(() => ({
     ...DEFAULT_BRANDING,
     contactEmail: 'info@whiztechbd.com',
     contactPhone: '+880 1XXX XXXXXX',
@@ -34,33 +56,45 @@ export default function MainLayout() {
     topBarEnabled: 'false',
     topBarText: '',
     clientLogoHeight: '40',
-    footerAbout: 'Smart IT Solutions. Powerful Digital Experiences for Modern Businesses.'
-  });
+    footerAbout: 'Smart IT Solutions. Powerful Digital Experiences for Modern Businesses.',
+    ...(initialCached || {}),
+  }));
   
-  const [clients, setClients] = useState<any[]>([]);
+  const [clients, setClients] = useState<any[]>(() => getCachedClients());
 
   useEffect(() => {
-    fetch('/api/settings', { cache: 'no-store' })
-      .then(res => res.json().catch(() => ({})))
-      .then(data => {
-        if (data && typeof data === 'object' && Object.keys(data).length > 0) {
-          setSettings(prev => ({ ...prev, ...data }));
-          if (data.faviconUrl) applyFavicon(data.faviconUrl);
+    if (initialCached?.faviconUrl) {
+      applyFavicon(initialCached.faviconUrl);
+    }
+
+    loadPublicSettings()
+      .then((data) => {
+        if (data && Object.keys(data).length > 0) {
+          setSettings((prev) => ({ ...prev, ...data }));
         }
       })
-      .catch(err => console.error("Could not load settings", err));
+      .catch((err) => console.error('Could not load settings', err))
+      .finally(() => setSettingsLoaded(true));
 
     const unsubscribe = onSettingsUpdated((next) => {
-      setSettings(prev => ({ ...prev, ...next }));
+      setSettings((prev) => ({ ...prev, ...next }));
       if (next.faviconUrl) applyFavicon(next.faviconUrl);
+      setSettingsLoaded(true);
     });
       
     fetch('/api/clients', { cache: 'no-store' })
-      .then(res => res.json().catch(() => []))
-      .then(data => setClients(Array.isArray(data) ? data : []))
-      .catch(err => {
+      .then((res) => res.json().catch(() => []))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : [];
+        setClients(list);
+        try {
+          window.localStorage.setItem(CLIENTS_CACHE_KEY, JSON.stringify(list));
+        } catch {
+          // Ignore storage quota errors
+        }
+      })
+      .catch((err) => {
         console.error(err);
-        setClients([]);
       });
 
     return unsubscribe;
@@ -142,7 +176,14 @@ export default function MainLayout() {
               to="/"
               className="flex items-center gap-2 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-md"
             >
-              <BrandLogo settings={settings} variant="header" />
+              {settingsLoaded ? (
+                <BrandLogo settings={settings} variant="header" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-9 w-36 rounded-md bg-slate-200/70 animate-pulse"
+                />
+              )}
             </Link>
 
             {/* Zone 2: Desktop Navigation */}

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import HeroSlider from '../components/HeroSlider';
+import { getCachedSettings, loadPublicSettings, onSettingsUpdated } from '../lib/branding';
 
 function ProductCardMedia({
   src,
@@ -57,7 +58,7 @@ function ProductCardMedia({
 export default function HomePage() {
   const { t } = useTranslation();
 
-  const [settings, setSettings] = useState<any>({
+  const [settings, setSettings] = useState<any>(() => ({
     homeStatsEnabled: 'true',
     homeStat1Value: '10K+',
     homeStat1Label: t('home.stat1', 'Active Stores'),
@@ -93,14 +94,14 @@ export default function HomePage() {
       'home.feat3Desc',
       'Fully responsive design that looks perfect on all devices.'
     ),
-  });
+    ...(getCachedSettings() || {}),
+  }));
 
   const [featuredProducts, setFeaturedProducts] = useState<any[]>([]);
   const [productsLoaded, setProductsLoaded] = useState(false);
 
   useEffect(() => {
-    fetch('/api/settings')
-      .then((res) => res.text().then((txt) => (txt ? JSON.parse(txt) : {})))
+    loadPublicSettings()
       .then((data) => {
         if (data && Object.keys(data).length > 0) {
           setSettings((prev: any) => ({ ...prev, ...data }));
@@ -108,7 +109,11 @@ export default function HomePage() {
       })
       .catch(console.error);
 
-    fetch('/api/shop/products')
+    const unsubscribe = onSettingsUpdated((next) => {
+      setSettings((prev: any) => ({ ...prev, ...next }));
+    });
+
+    fetch('/api/shop/products', { cache: 'no-store' })
       .then((res) => res.text().then((txt) => (txt ? JSON.parse(txt) : [])))
       .then((data) => {
         if (Array.isArray(data)) {
@@ -117,6 +122,8 @@ export default function HomePage() {
       })
       .catch(console.error)
       .finally(() => setProductsLoaded(true));
+
+    return unsubscribe;
   }, []);
 
   const serviceCards = [

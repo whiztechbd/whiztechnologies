@@ -11,6 +11,7 @@ import {
   Tv,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { getCachedSettings, loadPublicSettings, onSettingsUpdated } from '../lib/branding';
 
 interface Banner {
   id: string;
@@ -69,28 +70,40 @@ const CAPABILITY_TABS = [
   },
 ];
 
+function parseBanners(raw: unknown): Banner[] {
+  if (!raw || typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function HeroSlider() {
   const { t } = useTranslation();
-  const [banners, setBanners] = useState<Banner[]>([]);
+  const initialCached = getCachedSettings();
+  const [banners, setBanners] = useState<Banner[]>(() => parseBanners(initialCached?.heroBanners));
+  const [bannersLoaded, setBannersLoaded] = useState(Boolean(initialCached));
   const [currentSlide, setCurrentSlide] = useState(0);
   const [activeTabId, setActiveTabId] = useState(CAPABILITY_TABS[0].id);
 
   useEffect(() => {
-    fetch('/api/settings')
-      .then((res) => res.text().then((txt) => (txt ? JSON.parse(txt) : {})))
+    loadPublicSettings()
       .then((data) => {
-        if (data.heroBanners) {
-          try {
-            const parsed = data.heroBanners.trim() ? JSON.parse(data.heroBanners) : [];
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              setBanners(parsed);
-            }
-          } catch {
-            console.error('Failed to parse banners');
-          }
+        if (data && Object.keys(data).length > 0) {
+          setBanners(parseBanners(data.heroBanners));
         }
       })
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => setBannersLoaded(true));
+
+    return onSettingsUpdated((next) => {
+      if (next.heroBanners !== undefined) {
+        setBanners(parseBanners(next.heroBanners));
+        setBannersLoaded(true);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -112,6 +125,30 @@ export default function HeroSlider() {
   const activeTab =
     CAPABILITY_TABS.find((tab) => tab.id === activeTabId) || CAPABILITY_TABS[0];
   const ActiveTabIcon = activeTab.icon;
+
+  if (!bannersLoaded) {
+    return (
+      <section className="bg-slate-950 text-white border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-14 md:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-12 items-center min-h-[340px]">
+            <div className="lg:col-span-6 space-y-4">
+              <div className="h-3.5 w-40 rounded bg-slate-800/80 animate-pulse" />
+              <div className="h-12 w-11/12 rounded-lg bg-slate-800/80 animate-pulse" />
+              <div className="h-12 w-3/4 rounded-lg bg-slate-800/80 animate-pulse" />
+              <div className="h-5 w-5/6 rounded bg-slate-800/60 animate-pulse mt-4" />
+              <div className="flex gap-3 pt-3">
+                <div className="h-11 w-40 rounded-xl bg-blue-900/50 animate-pulse" />
+                <div className="h-11 w-36 rounded-xl bg-slate-800/70 animate-pulse" />
+              </div>
+            </div>
+            <div className="lg:col-span-6">
+              <div className="aspect-[16/10] w-full rounded-2xl bg-slate-900 border border-slate-800/80 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   if (banners.length === 0) {
     return (

@@ -123,9 +123,83 @@ export function extractBranding(data?: Record<string, any> | null): BrandingSett
   };
 }
 
-export function emitSettingsUpdated(settings: Record<string, any>) {
+const SETTINGS_CACHE_KEY = 'whiz_public_settings_cache_v1';
+const SENSITIVE_CACHE_KEYS = new Set(['telegramBotToken', 'telegramChatId']);
+
+let memorySettingsCache: Record<string, any> | null = null;
+let inflightSettingsPromise: Promise<Record<string, any>> | null = null;
+
+function stripSensitiveKeys(data: Record<string, any>): Record<string, any> {
+  const clean: Record<string, any> = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (!SENSITIVE_CACHE_KEYS.has(k)) {
+      clean[k] = v;
+    }
+  }
+  return clean;
+}
+
+export function getCachedSettings(): Record<string, any> | null {
+  if (memorySettingsCache) return memorySettingsCache;
+  if (typeof window === 'undefined') return null;
   try {
-    window.dispatchEvent(new CustomEvent(SETTINGS_UPDATED_EVENT, { detail: settings }));
+    const raw = window.localStorage.getItem(SETTINGS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      memorySettingsCache = parsed;
+      return parsed;
+    }
+  } catch {
+    // Ignore storage/parse errors
+  }
+  return null;
+}
+
+export function cacheSettings(data: Record<string, any>) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+  const clean = stripSensitiveKeys(data);
+  memorySettingsCache = { ...(memorySettingsCache || {}), ...clean };
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(memorySettingsCache));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function loadPublicSettings(forceRefresh = false): Promise<Record<string, any>> {
+  if (inflightSettingsPromise && !forceRefresh) {
+    return inflightSettingsPromise;
+  }
+
+  const req = fetch('/api/settings', { cache: 'no-store' })
+    .then(async (res) => {
+      if (!res.ok) throw new Error('Failed to load settings');
+      const data = await res.json().catch(() => ({}));
+      if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+        cacheSettings(data);
+        if (data.faviconUrl) applyFavicon(data.faviconUrl);
+        return stripSensitiveKeys(data);
+      }
+      return getCachedSettings() || {};
+    })
+    .finally(() => {
+      if (inflightSettingsPromise === req) {
+        inflightSettingsPromise = null;
+      }
+    });
+
+  inflightSettingsPromise = req;
+  return req;
+}
+
+export function emitSettingsUpdated(settings: Record<string, any>) {
+  cacheSettings(settings);
+  try {
+    window.dispatchEvent(
+      new CustomEvent(SETTINGS_UPDATED_EVENT, { detail: stripSensitiveKeys(settings) })
+    );
   } catch {
     // Ignore in non-browser environments
   }
